@@ -104,3 +104,12 @@ test("outbound HTTP signatures verify against the matching public key and body",
   const tampered = new TextEncoder().encode("tampered");
   await assert.rejects(() => verifyHttpSignature({ request, bodyBytes: tampered, publicKeyPem: publicPem }));
 });
+
+test("Accept and Reject responses must refer to a Follow by the signed actor", () => {
+  const follow = buildFollow({ origin, username: "alice", activityId: "follow-response", targetActor: "https://remote.example/users/bob" });
+  const accept = { id: "https://remote.example/activities/accept-1", type: "Accept", actor: "https://remote.example/users/bob", object: follow };
+  assert.equal(validateInboundActivity(accept).type, "Accept");
+  const reject = { ...accept, id: "https://remote.example/activities/reject-1", type: "Reject" };
+  assert.equal(validateInboundActivity(reject).type, "Reject");
+  assert.throws(() => validateInboundActivity({ ...accept, object: { ...follow, actor: "https://evil.example/@mallory" } }));
+});
