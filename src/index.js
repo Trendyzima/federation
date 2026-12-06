@@ -101,7 +101,7 @@ export function buildAcceptFollow({ origin, username, activityId, follower }) {
 export function validateInboundActivity(value, { maxContentLength = 20000 } = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Activity must be an object");
   const activity = value;
-  if (!["Follow", "Undo", "Create", "Delete", "Like", "Announce"].includes(activity.type)) {
+  if (!["Follow", "Accept", "Reject", "Undo", "Create", "Delete", "Like", "Announce"].includes(activity.type)) {
     throw new TypeError("Unsupported activity type");
   }
   requireHttpsUrl(activity.id, "activity id");
@@ -116,7 +116,22 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     for (const address of [...object.to, ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
   }
   if (activity.type === "Follow") requireHttpsUrl(activity.object, "Follow target");
-  if (activity.type === "Undo" && (!activity.object || typeof activity.object !== "object")) throw new TypeError("Invalid Undo object");
+  if (activity.type === "Accept" || activity.type === "Reject") {
+    const object = activity.object;
+    if (!object || typeof object !== "object" || object.type !== "Follow" ||
+        requireHttpsUrl(object.actor, "Follow actor") !== actor) throw new TypeError("Invalid Follow response");
+    requireHttpsUrl(object.object, "Follow target");
+  }
+  if (activity.type === "Undo" && (!activity.object || typeof activity.object !== "object" ||
+      activity.object.actor !== actor || !["Follow", "Like", "Announce"].includes(activity.object.type))) throw new TypeError("Invalid Undo object");
+  if (activity.type === "Delete") {
+    const objectId = typeof activity.object === "string" ? activity.object : activity.object?.id;
+    requireHttpsUrl(objectId, "Delete object");
+  }
+  if (activity.type === "Like" || activity.type === "Announce") {
+    const objectId = typeof activity.object === "string" ? activity.object : activity.object?.id;
+    requireHttpsUrl(objectId, "Activity object");
+  }
   return activity;
 }
 
