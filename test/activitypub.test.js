@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
-const pem = "-----BEGIN PUBLIC KEY-----\\nZmFrZQ==\\n-----END PUBLIC KEY-----";
+const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
 const makeNote = (id, username = "alice") => buildNote({
   origin, username, postId: id, content: "Hello Fediverse",
   published: "2026-12-06T08:00:00Z",
@@ -91,7 +91,7 @@ test("outbound HTTP signatures verify against the matching public key and body",
   const pair = await crypto.subtle.generateKey({
     name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: "SHA-256"
   }, true, ["sign", "verify"]);
-  const toPem = (bytes, label) => `-----BEGIN ${label}-----\\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\\n")}\\n-----END ${label}-----`;
+  const toPem = (bytes, label) => `-----BEGIN ${label}-----\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----`;
   const privatePem = toPem(await crypto.subtle.exportKey("pkcs8", pair.privateKey), "PRIVATE KEY");
   const publicPem = toPem(await crypto.subtle.exportKey("spki", pair.publicKey), "PUBLIC KEY");
   const body = new TextEncoder().encode(JSON.stringify({ type: "Follow" }));
