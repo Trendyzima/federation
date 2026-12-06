@@ -254,9 +254,9 @@ export async function signHttpRequest({ url, method = "POST", bodyBytes = new Ui
     `host: ${target.host}`,
     `date: ${date}`,
     `digest: SHA-256=${digestValue}`
-  ].join("\\n");
+  ].join("\n");
   const body = requiredString(privateKeyPem, "private key", 16384)
-    .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+    .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   let binary;
   try { binary = atob(body); } catch { throw new TypeError("Invalid private key PEM"); }
   const der = Uint8Array.from(binary, ch => ch.charCodeAt(0));
