@@ -19,20 +19,20 @@ test("actor rejects unsafe origins and malformed handles", () => {
 });
 
 test("public Note is explicitly addressed to ActivityStreams Public", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-1", content: "Hello Fediverse", published: "2026-12-06T08:00:00Z" });
+  const note = buildNote({ origin, username: "alice", postId: "post-1", content: "Hello Fediverse", published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/post-1" });
   assert.equal(note.type, "Note");
   assert.deepEqual(note.to, [ACTIVITYSTREAMS_PUBLIC]);
   assert.deepEqual(note.cc, [origin + "/@alice/followers"]);
 });
 
 test("followers-only Note does not use Public addressing", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-2", content: "Followers", published: "2026-12-06T08:00:00Z", followersOnly: true });
+  const note = buildNote({ origin, username: "alice", postId: "post-2", content: "Followers", published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/post-2", followersOnly: true });
   assert.deepEqual(note.to, [origin + "/@alice/followers"]);
   assert.deepEqual(note.cc, []);
 });
 
 test("Create actor and Note attribution must agree", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-3", content: "Hello", published: "2026-12-06T08:00:00Z" });
+  const note = buildNote({ origin, username: "alice", postId: "post-3", content: "Hello", published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/post-6", canonicalUrl: "https://www.testagram.site/posts/post-5", canonicalUrl: "https://www.testagram.site/posts/post-4", canonicalUrl: "https://www.testagram.site/posts/post-3" });
   const create = buildCreate({ origin, username: "alice", activityId: "activity-1", note });
   assert.equal(create.actor, note.attributedTo);
   assert.equal(validateInboundActivity(create).type, "Create");
