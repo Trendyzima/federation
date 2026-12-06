@@ -119,7 +119,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
   if (activity.type === "Accept" || activity.type === "Reject") {
     const object = activity.object;
     if (!object || typeof object !== "object" || object.type !== "Follow" ||
-        requireHttpsUrl(object.actor, "Follow actor") !== actor) throw new TypeError("Invalid Follow response");
+        requireHttpsUrl(object.actor, "Follow actor");
     requireHttpsUrl(object.object, "Follow target");
   }
   if (activity.type === "Undo" && (!activity.object || typeof activity.object !== "object" ||
