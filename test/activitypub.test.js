@@ -111,5 +111,5 @@ test("Accept and Reject responses must refer to a Follow by the signed actor", (
   assert.equal(validateInboundActivity(accept).type, "Accept");
   const reject = { ...accept, id: "https://remote.example/activities/reject-1", type: "Reject" };
   assert.equal(validateInboundActivity(reject).type, "Reject");
-  assert.throws(() => validateInboundActivity({ ...accept, object: { ...follow, actor: "https://evil.example/@mallory" } }));
+  assert.throws(() => validateInboundActivity({ ...accept, object: { ...follow, object: "https://evil.example/@mallory" } }));
 });
