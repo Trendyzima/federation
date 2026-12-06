@@ -21,3 +21,12 @@ export function verifyHttpSignature(input: {
   request: Request; bodyBytes: ArrayBuffer | Uint8Array; publicKeyPem: string;
   now?: number; toleranceSeconds?: number;
 }): Promise<{ valid: boolean; keyId: string; actorId: string }>;
+
+export function buildFollow(input: { origin: string; username: string; activityId: string; targetActor: string }): Record<string, unknown>;
+export function buildUndo(input: { origin: string; username: string; activityId: string; originalActivity: Record<string, any> }): Record<string, unknown>;
+export function buildLike(input: { origin: string; username: string; activityId: string; objectId: string }): Record<string, unknown>;
+export function buildAnnounce(input: { origin: string; username: string; activityId: string; objectId: string }): Record<string, unknown>;
+export function signHttpRequest(input: {
+  url: string; method?: string; bodyBytes?: ArrayBuffer | Uint8Array; keyId: string;
+  privateKeyPem: string; now?: number;
+}): Promise<{ date: string; digest: string; signature: string }>;

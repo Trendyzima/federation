@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildCreate, buildAcceptFollow, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
+import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
-const pem = "-----BEGIN PUBLIC KEY-----\\nZmFrZQ==\\n-----END PUBLIC KEY-----";
+const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
 const makeNote = (id, username = "alice") => buildNote({
   origin, username, postId: id, content: "Hello Fediverse",
   published: "2026-12-06T08:00:00Z",
@@ -74,4 +74,42 @@ test("HTTP Signature parser rejects missing required fields and unsupported algo
   assert.equal(parseSignatureHeader('keyId="https://remote.example/@a#main-key",algorithm="rsa-sha256",headers="(request-target) host date digest",signature="YWJj"').algorithm, "rsa-sha256");
   assert.throws(() => parseSignatureHeader('keyId="https://remote.example/@a#main-key",algorithm="ed25519",headers="date",signature="YWJj"'));
   assert.throws(() => parseSignatureHeader('keyId="https://remote.example/@a#main-key"'));
+});
+
+test("outbound activity builders preserve actor ownership and target identity", () => {
+  const follow = buildFollow({ origin, username: "alice", activityId: "follow-1", targetActor: "https://remote.example/users/bob" });
+  assert.equal(follow.type, "Follow");
+  assert.equal(follow.actor, origin + "/@alice");
+  const undo = buildUndo({ origin, username: "alice", activityId: "undo-1", originalActivity: follow });
+  assert.equal(undo.object.id, follow.id);
+  assert.equal(buildLike({ origin, username: "alice", activityId: "like-1", objectId: "https://remote.example/objects/1" }).type, "Like");
+  assert.equal(buildAnnounce({ origin, username: "alice", activityId: "boost-1", objectId: "https://remote.example/objects/1" }).type, "Announce");
+  assert.throws(() => buildUndo({ origin, username: "bob", activityId: "undo-2", originalActivity: follow }));
+});
+
+test("outbound HTTP signatures verify against the matching public key and body", async () => {
+  const pair = await crypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: "SHA-256"
+  }, true, ["sign", "verify"]);
+  const toPem = (bytes, label) => `-----BEGIN ${label}-----\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----`;
+  const privatePem = toPem(await crypto.subtle.exportKey("pkcs8", pair.privateKey), "PRIVATE KEY");
+  const publicPem = toPem(await crypto.subtle.exportKey("spki", pair.publicKey), "PUBLIC KEY");
+  const body = new TextEncoder().encode(JSON.stringify({ type: "Follow" }));
+  const url = "https://remote.example/inbox?x=1";
+  const signed = await signHttpRequest({ url, method: "POST", bodyBytes: body, keyId: origin + "/@alice#main-key", privateKeyPem: privatePem });
+  const request = new Request(url, { method: "POST", headers: { Host: "remote.example", Date: signed.date, Digest: signed.digest, Signature: signed.signature }, body });
+  const result = await verifyHttpSignature({ request, bodyBytes: body, publicKeyPem: publicPem });
+  assert.equal(result.valid, true);
+  assert.equal(result.actorId, origin + "/@alice");
+  const tampered = new TextEncoder().encode("tampered");
+  await assert.rejects(() => verifyHttpSignature({ request, bodyBytes: tampered, publicKeyPem: publicPem }));
+});
+
+test("Accept and Reject responses must refer to a Follow by the signed actor", () => {
+  const follow = buildFollow({ origin, username: "alice", activityId: "follow-response", targetActor: "https://remote.example/users/bob" });
+  const accept = { id: "https://remote.example/activities/accept-1", type: "Accept", actor: "https://remote.example/users/bob", object: follow };
+  assert.equal(validateInboundActivity(accept).type, "Accept");
+  const reject = { ...accept, id: "https://remote.example/activities/reject-1", type: "Reject" };
+  assert.equal(validateInboundActivity(reject).type, "Reject");
+  assert.throws(() => validateInboundActivity({ ...accept, object: { ...follow, object: "https://evil.example/@mallory" } }));
 });

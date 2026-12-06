@@ -101,7 +101,7 @@ export function buildAcceptFollow({ origin, username, activityId, follower }) {
 export function validateInboundActivity(value, { maxContentLength = 20000 } = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Activity must be an object");
   const activity = value;
-  if (!["Follow", "Undo", "Create", "Delete", "Like", "Announce"].includes(activity.type)) {
+  if (!["Follow", "Accept", "Reject", "Undo", "Create", "Delete", "Like", "Announce"].includes(activity.type)) {
     throw new TypeError("Unsupported activity type");
   }
   requireHttpsUrl(activity.id, "activity id");
@@ -116,7 +116,22 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     for (const address of [...object.to, ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
   }
   if (activity.type === "Follow") requireHttpsUrl(activity.object, "Follow target");
-  if (activity.type === "Undo" && (!activity.object || typeof activity.object !== "object")) throw new TypeError("Invalid Undo object");
+  if (activity.type === "Accept" || activity.type === "Reject") {
+    const object = activity.object;
+    if (!object || typeof object !== "object" || object.type !== "Follow") throw new TypeError("Invalid Follow response");
+    requireHttpsUrl(object.actor, "Follow actor");
+    if (requireHttpsUrl(object.object, "Follow target") !== actor) throw new TypeError("Follow response target does not match the signing actor");
+  }
+  if (activity.type === "Undo" && (!activity.object || typeof activity.object !== "object" ||
+      activity.object.actor !== actor || !["Follow", "Like", "Announce"].includes(activity.object.type))) throw new TypeError("Invalid Undo object");
+  if (activity.type === "Delete") {
+    const objectId = typeof activity.object === "string" ? activity.object : activity.object?.id;
+    requireHttpsUrl(objectId, "Delete object");
+  }
+  if (activity.type === "Like" || activity.type === "Announce") {
+    const objectId = typeof activity.object === "string" ? activity.object : activity.object?.id;
+    requireHttpsUrl(objectId, "Activity object");
+  }
   return activity;
 }
 
@@ -173,4 +188,84 @@ export async function verifyHttpSignature({ request, bodyBytes, publicKeyPem, no
   const sig = Uint8Array.from(atob(signature.signature), c => c.charCodeAt(0));
   const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sig, new TextEncoder().encode(canonical));
   return { valid, keyId, actorId: keyId.replace(/#.*$/, "") };
+}
+
+export function buildFollow({ origin, username, activityId, targetActor }) {
+  const base = new URL(requireHttpsUrl(origin, "origin")).origin;
+  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  return {
+    "@context": ACTIVITYSTREAMS_CONTEXT,
+    id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
+    type: "Follow",
+    actor,
+    object: requireHttpsUrl(targetActor, "target actor")
+  };
+}
+
+export function buildUndo({ origin, username, activityId, originalActivity }) {
+  const base = new URL(requireHttpsUrl(origin, "origin")).origin;
+  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  if (!originalActivity || originalActivity.actor !== actor || !["Follow", "Like", "Announce"].includes(originalActivity.type)) {
+    throw new TypeError("Undo must reference an activity owned by the actor");
+  }
+  return {
+    "@context": ACTIVITYSTREAMS_CONTEXT,
+    id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
+    type: "Undo",
+    actor,
+    object: originalActivity
+  };
+}
+
+export function buildLike({ origin, username, activityId, objectId }) {
+  const base = new URL(requireHttpsUrl(origin, "origin")).origin;
+  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  return {
+    "@context": ACTIVITYSTREAMS_CONTEXT,
+    id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
+    type: "Like",
+    actor,
+    object: requireHttpsUrl(objectId, "object id")
+  };
+}
+
+export function buildAnnounce({ origin, username, activityId, objectId }) {
+  const base = new URL(requireHttpsUrl(origin, "origin")).origin;
+  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  return {
+    "@context": ACTIVITYSTREAMS_CONTEXT,
+    id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
+    type: "Announce",
+    actor,
+    object: requireHttpsUrl(objectId, "object id"),
+    to: [ACTIVITYSTREAMS_PUBLIC]
+  };
+}
+
+export async function signHttpRequest({ url, method = "POST", bodyBytes = new Uint8Array(), keyId, privateKeyPem, now = Date.now() }) {
+  const target = new URL(requireHttpsUrl(url, "delivery URL"));
+  const keyIdentifier = requireHttpsUrl(keyId, "keyId");
+  const date = new Date(now).toUTCString();
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bodyBytes));
+  const digestValue = btoa(String.fromCharCode(...digest));
+  const headers = "(request-target) host date digest";
+  const canonical = [
+    `(request-target): ${String(method).toLowerCase()} ${target.pathname}${target.search}`,
+    `host: ${target.host}`,
+    `date: ${date}`,
+    `digest: SHA-256=${digestValue}`
+  ].join("\n");
+  const body = requiredString(privateKeyPem, "private key", 16384)
+    .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  let binary;
+  try { binary = atob(body); } catch { throw new TypeError("Invalid private key PEM"); }
+  const der = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(canonical)));
+  const signatureValue = btoa(String.fromCharCode(...signature));
+  return {
+    date,
+    digest: `SHA-256=${digestValue}`,
+    signature: `keyId="${keyIdentifier}",algorithm="rsa-sha256",headers="${headers}",signature="${signatureValue}"`
+  };
 }
