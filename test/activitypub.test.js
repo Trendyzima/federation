@@ -4,6 +4,11 @@ import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildCreate, buildAccept
 
 const origin = "https://www.testagram.site";
 const pem = "-----BEGIN PUBLIC KEY-----\\nZmFrZQ==\\n-----END PUBLIC KEY-----";
+const makeNote = (id, username = "alice") => buildNote({
+  origin, username, postId: id, content: "Hello Fediverse",
+  published: "2026-12-06T08:00:00Z",
+  canonicalUrl: `https://www.testagram.site/posts/${id}`
+});
 
 test("actor document uses stable HTTPS endpoints and key ownership", () => {
   const actor = buildActor({ origin, username: "trendy", displayName: "Testagram Member", publicKeyPem: pem });
@@ -19,20 +24,25 @@ test("actor rejects unsafe origins and malformed handles", () => {
 });
 
 test("public Note is explicitly addressed to ActivityStreams Public", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-1", content: "Hello Fediverse", published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/post-1" });
+  const note = makeNote("post-1");
   assert.equal(note.type, "Note");
   assert.deepEqual(note.to, [ACTIVITYSTREAMS_PUBLIC]);
   assert.deepEqual(note.cc, [origin + "/@alice/followers"]);
+  assert.equal(note.url, "https://www.testagram.site/posts/post-1");
 });
 
 test("followers-only Note does not use Public addressing", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-2", content: "Followers", published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/post-2", followersOnly: true });
+  const note = buildNote({
+    origin, username: "alice", postId: "post-2", content: "Followers",
+    published: "2026-12-06T08:00:00Z",
+    canonicalUrl: "https://www.testagram.site/posts/post-2", followersOnly: true
+  });
   assert.deepEqual(note.to, [origin + "/@alice/followers"]);
   assert.deepEqual(note.cc, []);
 });
 
 test("Create actor and Note attribution must agree", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-3", content: "Hello", published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/post-6", canonicalUrl: "https://www.testagram.site/posts/post-5", canonicalUrl: "https://www.testagram.site/posts/post-4", canonicalUrl: "https://www.testagram.site/posts/post-3" });
+  const note = makeNote("post-3");
   const create = buildCreate({ origin, username: "alice", activityId: "activity-1", note });
   assert.equal(create.actor, note.attributedTo);
   assert.equal(validateInboundActivity(create).type, "Create");
@@ -40,15 +50,13 @@ test("Create actor and Note attribution must agree", () => {
 });
 
 test("inbound Note attribution mismatch is rejected", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-4", content: "Hello", published: "2026-12-06T08:00:00Z" });
-  const create = buildCreate({ origin, username: "alice", activityId: "activity-3", note });
+  const create = buildCreate({ origin, username: "alice", activityId: "activity-3", note: makeNote("post-4") });
   create.object.attributedTo = "https://evil.example/@mallory";
   assert.throws(() => validateInboundActivity(create));
 });
 
 test("inbound activities require HTTPS identifiers and bounded content", () => {
-  const note = buildNote({ origin, username: "alice", postId: "post-5", content: "Hello", published: "2026-12-06T08:00:00Z" });
-  const create = buildCreate({ origin, username: "alice", activityId: "activity-4", note });
+  const create = buildCreate({ origin, username: "alice", activityId: "activity-4", note: makeNote("post-5") });
   create.object.content = "x".repeat(20001);
   assert.throws(() => validateInboundActivity(create));
   assert.throws(() => requireHttpsUrl("http://remote.example/inbox"));
