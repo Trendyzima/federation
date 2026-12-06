@@ -43,7 +43,7 @@ export function buildActor({ origin, username, displayName, summary = "", public
   };
 }
 
-export function buildNote({ origin, username, postId, content, published, followersOnly = false, summary = "" }) {
+export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "" }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   const id = requiredString(postId, "postId", 128);
@@ -59,7 +59,7 @@ export function buildNote({ origin, username, postId, content, published, follow
     content: body,
     ...(summary ? { summary: String(summary).slice(0, 500) } : {}),
     published: date.toISOString(),
-    url: `${base}/@/${encodeURIComponent(handle)}/posts/${encodeURIComponent(id)}`,
+    url: requireHttpsUrl(canonicalUrl, "canonical post URL"),
     to: followersOnly ? [`${actor}/followers`] : [ACTIVITYSTREAMS_PUBLIC],
     cc: followersOnly ? [] : [`${actor}/followers`]
   };
