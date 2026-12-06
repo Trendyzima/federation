@@ -1,0 +1,50 @@
+# Testagram Federation Integration Contract
+
+## Authority
+
+The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federation code in this repository is imported as a protocol library and must not be deployed as an independent service.
+
+| Concern | Owner |
+|---|---|
+| Member identity, login, username and profile ownership | `blogger-and-GitHub-` |
+| Canonical member/editorial posts and visibility | `blogger-and-GitHub-` |
+| Moderation, blocks, reports and deletion | `blogger-and-GitHub-` |
+| D1 schema, persistence, inbox/outbox HTTP routes | `blogger-and-GitHub-` |
+| Feed ranking and member personalization | `blogger-and-GitHub-` |
+| ActivityPub serialization, parsing and protocol conformance | `federation` |
+| Scheduled repository checks and organic editorial orchestration | `actions-rank` |
+
+## Non-negotiable safety rules
+
+1. Federation is opt-in per account and per post. Only explicitly public content may be exported.
+2. Private, followers-only, blocked, deleted, moderated, or otherwise restricted content must never be sent to remote servers.
+3. Remote content is untrusted input. Escape/sanitize HTML before rendering; never execute remote markup or links as trusted application code.
+4. Inbound activities are authenticated, bounded, deduplicated by activity ID, and checked against actor/object ownership.
+5. Follow requests require explicit policy handling; remote follows do not grant access to private Testagram content.
+6. Outbound delivery is queued by the main runtime, retried with bounded exponential backoff, and deduplicated. A failed remote server must not block local publishing.
+7. Undo, Delete, block, unfollow, and account suspension must propagate where appropriate. Remote deletion is best-effort and must not resurrect local content.
+8. No likes, boosts, follows, replies, or other engagement are fabricated.
+9. Editorial content follows the existing human-approval and dual-switch rules. Federation does not bypass them.
+10. This repository must not add a VPS, independent API, D1 database, member identity system, or production secrets.
+
+## Interoperability baseline
+
+- ActivityPub actor, inbox, outbox, Note, Create, Follow, Accept, Undo, Delete, Like, Announce, and shared inbox behavior.
+- WebFinger discovery for `acct:username@testagram.site`.
+- HTTP Signatures using RSA-SHA256 compatibility, with strict date and Digest validation.
+- HTTPS-only remote actor and delivery URLs.
+- Public addressing uses `https://www.w3.org/ns/activitystreams#Public`; followers are addressed through the actor's followers collection.
+
+## Integration acceptance
+
+The main runtime may enable federation only after it has:
+- a stable canonical actor URL derived from the existing Testagram profile;
+- per-account federation settings and public-key lifecycle;
+- inbox/outbox/followers/following/WebFinger routes;
+- persistent remote actor, follow, activity-idempotency and delivery-job records;
+- authenticated inbound processing and SSRF-safe outbound delivery;
+- moderation/block/delete/visibility enforcement;
+- retry, dead-letter, observability and migration tests;
+- conformance tests using this package.
+
+Until those runtime checks pass, federation remains disabled in production.
