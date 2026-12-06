@@ -120,7 +120,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     const object = activity.object;
     if (!object || typeof object !== "object" || object.type !== "Follow") throw new TypeError("Invalid Follow response");
     requireHttpsUrl(object.actor, "Follow actor");
-    requireHttpsUrl(object.object, "Follow target");
+    if (requireHttpsUrl(object.object, "Follow target") !== actor) throw new TypeError("Follow response target does not match the signing actor");
   }
   if (activity.type === "Undo" && (!activity.object || typeof activity.object !== "object" ||
       activity.object.actor !== actor || !["Follow", "Like", "Announce"].includes(activity.object.type))) throw new TypeError("Invalid Undo object");
