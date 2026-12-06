@@ -1,0 +1,23 @@
+export const ACTIVITYSTREAMS_PUBLIC: string;
+export const ACTIVITYPUB_CONTENT_TYPE: string;
+
+export function requireHttpsUrl(value: string, field?: string): string;
+export function buildActor(input: {
+  origin: string; username: string; displayName?: string; summary?: string; publicKeyPem: string;
+}): Record<string, unknown>;
+export function buildNote(input: {
+  origin: string; username: string; postId: string; content: string; published: string | Date;
+  canonicalUrl: string; followersOnly?: boolean; summary?: string;
+}): Record<string, unknown>;
+export function buildCreate(input: {
+  origin: string; username: string; activityId: string; note: Record<string, any>;
+}): Record<string, unknown>;
+export function buildAcceptFollow(input: {
+  origin: string; username: string; activityId: string; follower: string;
+}): Record<string, unknown>;
+export function validateInboundActivity(value: unknown, options?: { maxContentLength?: number }): Record<string, any>;
+export function parseSignatureHeader(header: string): Record<string, string>;
+export function verifyHttpSignature(input: {
+  request: Request; bodyBytes: ArrayBuffer | Uint8Array; publicKeyPem: string;
+  now?: number; toleranceSeconds?: number;
+}): Promise<{ valid: boolean; keyId: string; actorId: string }>;
