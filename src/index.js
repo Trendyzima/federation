@@ -14,7 +14,7 @@ export function requireHttpsUrl(value, field = "URL") {
   const raw = requiredString(value, field);
   let url;
   try { url = new URL(raw); } catch { throw new TypeError(`Invalid ${field}`); }
-  if (url.protocol !== "https:" || url.username || url.password || url.hash) {
+  if (url.protocol !== "https:" || url.username || url.password) {
     throw new TypeError(`Unsafe ${field}`);
   }
   return url.href;
