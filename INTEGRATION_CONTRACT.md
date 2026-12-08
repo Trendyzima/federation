@@ -1,5 +1,7 @@
 # Testagram Federation Integration Contract
 
+> **Repository tag: `TESTAGRAM-FEDERATION`** — protocol library and conformance suite; not an independently deployed service.
+
 ## Authority
 
 The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federation code in this repository is imported as a protocol library and must not be deployed as an independent service.
