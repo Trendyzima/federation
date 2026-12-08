@@ -1,5 +1,7 @@
 # Testagram Federation
 
+> **Repository tag: `TESTAGRAM-FEDERATION`** — ActivityPub protocol primitives, serialization, parsing and conformance tests only. Production identity, persistence, inbox/outbox routes and delivery remain in `Trendyzima/blogger-and-GitHub-`.
+
 A reusable, Cloudflare-Workers-compatible ActivityPub protocol package for Testagram.
 
 ## Ownership boundary
