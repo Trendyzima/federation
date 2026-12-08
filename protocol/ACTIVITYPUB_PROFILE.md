@@ -39,3 +39,8 @@ Do not deliver the same activity to both an actor inbox and its shared inbox. De
 ## HTML and media
 
 Remote HTML is untrusted. Sanitize to a narrow allowlist before rendering. Never load remote media automatically without a safe proxy and content-type/size checks. Remote URLs must not be allowed to access internal network resources.
+
+
+## Nested conversation replies
+
+For a reply Note, `inReplyTo` MUST identify the immediate parent ActivityPub object, not always the original top-level post. This preserves reply-to-reply structure across compatible servers. The Testagram Worker separately retains the canonical root post key for local conversation lookup, privacy checks and moderation. Each nested object remains subject to the root post's effective visibility and the author's federation setting. Do not flatten nested replies or infer parentage from message text.
