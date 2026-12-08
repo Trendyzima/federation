@@ -102,7 +102,7 @@ export function buildAcceptFollow({ origin, username, activityId, follower }) {
 export function validateInboundActivity(value, { maxContentLength = 20000 } = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Activity must be an object");
   const activity = value;
-  if (!["Follow", "Accept", "Reject", "Undo", "Create", "Delete", "Like", "Announce"].includes(activity.type)) {
+  if (!["Follow", "Accept", "Reject", "Undo", "Create", "Update", "Delete", "Like", "Announce"].includes(activity.type)) {
     throw new TypeError("Unsupported activity type");
   }
   requireHttpsUrl(activity.id, "activity id");
@@ -115,6 +115,31 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
     if (!Array.isArray(object.to) || !Array.isArray(object.cc || [])) throw new TypeError("Invalid Note addressing");
     for (const address of [...object.to, ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
+  }
+  if (activity.type === "Update") {
+    const object = activity.object;
+    if (!object || typeof object !== "object" || Array.isArray(object)) throw new TypeError("Update must contain an object");
+    const objectId = requireHttpsUrl(object.id, "Update object id");
+    if (["Person", "Service", "Application", "Organization"].includes(object.type)) {
+      if (objectId !== actor) throw new TypeError("Actor Update must update the signing actor");
+      if (object.publicKey) {
+        const keys = Array.isArray(object.publicKey) ? object.publicKey : [object.publicKey];
+        for (const key of keys) {
+          if (!key || key.owner !== actor || typeof key.id !== "string" || !key.id.startsWith(actor + "#") ||
+              typeof key.publicKeyPem !== "string" || key.publicKeyPem.length > 8192) {
+            throw new TypeError("Invalid actor Update public key ownership");
+          }
+        }
+      }
+    } else if (object.type === "Note") {
+      if (requireHttpsUrl(object.attributedTo, "Note attribution") !== actor) throw new TypeError("Actor/object attribution mismatch");
+      if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
+      if (object.to !== undefined && !Array.isArray(object.to)) throw new TypeError("Invalid Note recipients");
+      if (object.cc !== undefined && !Array.isArray(object.cc)) throw new TypeError("Invalid Note recipients");
+      for (const address of [...(object.to || []), ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
+    } else {
+      throw new TypeError("Unsupported Update object type");
+    }
   }
   if (activity.type === "Follow") requireHttpsUrl(activity.object, "Follow target");
   if (activity.type === "Accept" || activity.type === "Reject") {
