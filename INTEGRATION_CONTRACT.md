@@ -50,3 +50,8 @@ The main runtime may enable federation only after it has:
 - conformance tests using this package.
 
 Until those runtime checks pass, federation remains disabled in production.
+
+
+## Nested reply interoperability
+
+The ActivityPub profile preserves the immediate parent in each reply Note's `inReplyTo` field. A reply to a reply points to that reply's stable ActivityPub object ID; the main Testagram Worker separately stores the root conversation anchor in D1. This allows recursive conversation rendering without turning this repository into a persistence or runtime owner. Public visibility, account federation settings, blocks, moderation and Delete propagation continue to be enforced by the main runtime.
