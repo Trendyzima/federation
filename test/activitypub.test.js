@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
+import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
 const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
@@ -155,4 +155,28 @@ test("Authorized Fetch GET signatures use request-target, host and date without 
   const verified = await verifyHttpSignature({request,bodyBytes:new Uint8Array(),publicKeyPem});
   assert.equal(verified.valid,true);
   assert.equal(verified.actorId,origin+"/@alice");
+});
+
+
+test("RFC9421 HTTP Message Signatures verify signed ActivityPub POST and Authorized Fetch GET requests", async () => {
+  const pair = await crypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: "SHA-256"
+  }, true, ["sign", "verify"]);
+  const toPem = (bytes, label) => `-----BEGIN ${label}-----\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----`;
+  const privateKeyPem = toPem(await crypto.subtle.exportKey("pkcs8", pair.privateKey), "PRIVATE KEY");
+  const publicKeyPem = toPem(await crypto.subtle.exportKey("spki", pair.publicKey), "PUBLIC KEY");
+  const keyId=origin+"/@alice#main-key";
+  const postUrl="https://mastodon.example/inbox?delivery=1";
+  const postBody=new TextEncoder().encode('{"type":"Create"}');
+  const postSigned=await signHttpMessageRequest({url:postUrl,method:"POST",bodyBytes:postBody,keyId,privateKeyPem});
+  const postRequest=new Request(postUrl,{method:"POST",body:postBody,headers:{"Content-Digest":postSigned.contentDigest,"Signature-Input":postSigned.signatureInput,"Signature":postSigned.signature}});
+  const postVerified=await verifyHttpSignature({request:postRequest,bodyBytes:postBody,publicKeyPem});
+  assert.equal(postVerified.valid,true);
+  assert.equal(postVerified.actorId,origin+"/@alice");
+
+  const getUrl="https://mastodon.example/users/alice?format=activity";
+  const getSigned=await signHttpMessageRequest({url:getUrl,method:"GET",bodyBytes:new Uint8Array(),keyId,privateKeyPem});
+  const getRequest=new Request(getUrl,{method:"GET",headers:{"Content-Digest":getSigned.contentDigest,"Signature-Input":getSigned.signatureInput,"Signature":getSigned.signature}});
+  const getVerified=await verifyHttpSignature({request:getRequest,bodyBytes:new Uint8Array(),publicKeyPem});
+  assert.equal(getVerified.valid,true);
 });

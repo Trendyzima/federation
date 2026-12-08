@@ -176,6 +176,28 @@ export function parseSignatureHeader(header) {
   return fields;
 }
 
+export function parseMessageSignatureInput(header) {
+  const raw=requiredString(header,"Signature-Input",16384).trim();
+  const match=/^sig1=(\([^)]*\)(?:;[^,]+)?)$/.exec(raw);
+  if(!match)throw new TypeError("Unsupported HTTP Message Signature input");
+  const signatureParams=match[1];
+  const componentList=signatureParams.slice(0,signatureParams.indexOf(")")+1);
+  const components=Array.from(componentList.matchAll(/\"([^\"]+)\"/g),m=>m[1]);
+  const createdMatch=/;created=(\d+)/.exec(signatureParams);
+  const keyMatch=/;keyid=\"([^\"]+)\"/.exec(signatureParams);
+  const algorithmMatch=/;alg=\"([^\"]+)\"/.exec(signatureParams);
+  if(!components.length||!createdMatch||!keyMatch)throw new TypeError("Incomplete HTTP Message Signature input");
+  const algorithm=algorithmMatch?.[1]||"rsa-v1_5-sha256";
+  if(algorithm!=="rsa-v1_5-sha256")throw new TypeError("Unsupported HTTP Message Signature algorithm");
+  return {components,created:Number(createdMatch[1]),keyid:keyMatch[1],algorithm,signatureParams};
+}
+export function getSignatureKeyId(request) {
+  const input=request.headers.get("Signature-Input");
+  if(input)return parseMessageSignatureInput(input).keyid;
+  const header=request.headers.get("Signature")||request.headers.get("Authorization")?.replace(/^Signature\s+/i,"")||"";
+  return parseSignatureHeader(header).keyid;
+}
+
 function pemToBytes(pem) {
   const body = requiredString(pem, "public key").replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s/g, "");
   let binary;
@@ -183,7 +205,42 @@ function pemToBytes(pem) {
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
+async function verifyMessageSignature({request,bodyBytes,publicKeyPem,now,toleranceSeconds}) {
+  const input=parseMessageSignatureInput(request.headers.get("Signature-Input")||"");
+  const keyId=requireHttpsUrl(input.keyid,"keyId");
+  if(!Number.isSafeInteger(input.created)||Math.abs(Math.floor(now/1000)-input.created)>toleranceSeconds)throw new TypeError("Stale or missing HTTP Message Signature created time");
+  const signatureHeader=request.headers.get("Signature")||"";
+  const signatureMatch=/^sig1=:([A-Za-z0-9+/=]+):$/.exec(signatureHeader.trim());
+  if(!signatureMatch)throw new TypeError("Missing or invalid HTTP Message Signature");
+  const digestHeader=request.headers.get("Content-Digest")||"";
+  const digestMatch=/(?:^|,\s*)sha-256=:([A-Za-z0-9+/=]+):/i.exec(digestHeader);
+  if(!digestMatch)throw new TypeError("Missing or invalid Content-Digest");
+  const actualDigest=new Uint8Array(await crypto.subtle.digest("SHA-256",bodyBytes));
+  const expectedDigest=Uint8Array.from(atob(digestMatch[1]),c=>c.charCodeAt(0));
+  if(actualDigest.length!==expectedDigest.length||actualDigest.some((v,i)=>v!==expectedDigest[i]))throw new TypeError("Request body Content-Digest mismatch");
+  const url=new URL(request.url);
+  const valueFor=(component)=>{
+    if(component==="@method")return request.method.toUpperCase();
+    if(component==="@target-uri")return url.href;
+    if(component==="@authority")return url.host;
+    if(component==="@scheme")return url.protocol.slice(0,-1);
+    if(component==="@path")return url.pathname;
+    if(component==="@query")return url.search||"?";
+    const value=request.headers.get(component);
+    if(!value)throw new TypeError(`Missing signed HTTP Message Signature component: ${component}`);
+    return value.trim();
+  };
+  const supported=new Set(["@method","@target-uri","@authority","@scheme","@path","@query","host","date","content-digest"]);
+  if(!input.components.includes("@method")||!input.components.includes("@target-uri")||!input.components.includes("content-digest")||input.components.some(x=>!supported.has(x)))throw new TypeError("Required HTTP Message Signature components are missing or unsupported");
+  const canonical=input.components.map(name=>`\"${name}\": ${valueFor(name)}`).join("\n")+`\n\"@signature-params\": ${input.signatureParams}`;
+  const key=await crypto.subtle.importKey("spki",pemToBytes(publicKeyPem),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+  const signature=Uint8Array.from(atob(signatureMatch[1]),c=>c.charCodeAt(0));
+  const valid=await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,signature,new TextEncoder().encode(canonical));
+  return {valid,keyId,actorId:keyId.replace(/#.*$/,"")};
+}
+
 export async function verifyHttpSignature({ request, bodyBytes, publicKeyPem, now = Date.now(), toleranceSeconds = 300 }) {
+  if(request.headers.get("Signature-Input"))return verifyMessageSignature({request,bodyBytes,publicKeyPem,now,toleranceSeconds});
   const signature = parseSignatureHeader(request.headers.get("Signature") || request.headers.get("Authorization")?.replace(/^Signature\s+/i, "") || "");
   const keyId = requireHttpsUrl(signature.keyid, "keyId");
   const date = request.headers.get("Date");
@@ -301,4 +358,23 @@ export async function signHttpRequest({ url, method = "POST", bodyBytes = new Ui
     ...(includeDigest ? { digest: `SHA-256=${digestValue}` } : {}),
     signature: `keyId="${keyIdentifier}",algorithm="rsa-sha256",headers="${headers}",signature="${signatureValue}"`
   };
+}
+
+
+export async function signHttpMessageRequest({url,method="POST",bodyBytes=new Uint8Array(),keyId,privateKeyPem,now=Date.now()}) {
+  const target=new URL(requireHttpsUrl(url,"delivery URL"));
+  const keyIdentifier=requireHttpsUrl(keyId,"keyId");
+  const created=Math.floor(now/1000);
+  const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bodyBytes));
+  const digestValue=btoa(String.fromCharCode(...digest));
+  const contentDigest=`sha-256=:${digestValue}:`;
+  const signatureParams=`("@method" "@target-uri" "content-digest");created=${created};keyid="${keyIdentifier}";alg="rsa-v1_5-sha256"`;
+  const canonical=`"@method": ${String(method).toUpperCase()}\n"@target-uri": ${target.href}\n"content-digest": ${contentDigest}\n"@signature-params": ${signatureParams}`;
+  const body=requiredString(privateKeyPem,"private key",16384).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
+  let binary;try{binary=atob(body)}catch{throw new TypeError("Invalid private key PEM")}
+  const der=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+  const key=await crypto.subtle.importKey("pkcs8",der,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const signature=new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(canonical)));
+  const signatureValue=btoa(String.fromCharCode(...signature));
+  return {contentDigest,signatureInput:`sig1=${signatureParams}`,signature:`sig1=:${signatureValue}:`};
 }
