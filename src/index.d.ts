@@ -3,7 +3,7 @@ export const ACTIVITYPUB_CONTENT_TYPE: string;
 
 export function requireHttpsUrl(value: string, field?: string): string;
 export function buildActor(input: {
-  origin: string; username: string; displayName?: string; summary?: string; publicKeyPem: string;
+  origin: string; username: string; displayName?: string; summary?: string; publicKeyPem: string; iconUrl?: string;
 }): Record<string, unknown>;
 export function buildNote(input: {
   origin: string; username: string; postId: string; content: string; published: string | Date;
