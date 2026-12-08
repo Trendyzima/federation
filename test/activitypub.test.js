@@ -18,6 +18,12 @@ test("actor document uses stable HTTPS endpoints and key ownership", () => {
   assert.equal(actor.endpoints.sharedInbox, origin + "/inbox");
 });
 
+test("actor publishes an optional HTTPS profile photo", () => {
+  const actor = buildActor({ origin, username: "trendy", publicKeyPem: pem, iconUrl: "https://cdn.testagram.site/avatar.jpg" });
+  assert.deepEqual(actor.icon, { type: "Image", url: "https://cdn.testagram.site/avatar.jpg" });
+  assert.throws(() => buildActor({ origin, username: "trendy", publicKeyPem: pem, iconUrl: "http://cdn.testagram.site/avatar.jpg" }));
+});
+
 test("actor rejects unsafe origins and malformed handles", () => {
   assert.throws(() => buildActor({ origin: "http://example.com", username: "alice", publicKeyPem: pem }));
   assert.throws(() => buildActor({ origin, username: "../admin", publicKeyPem: pem }));
