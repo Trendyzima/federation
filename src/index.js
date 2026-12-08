@@ -191,16 +191,21 @@ export async function verifyHttpSignature({ request, bodyBytes, publicKeyPem, no
     throw new TypeError("Stale or missing HTTP Signature Date");
   }
   const digestHeader = request.headers.get("Digest") || "";
-  const match = /^SHA-256=([A-Za-z0-9+/=]+)$/i.exec(digestHeader);
-  if (!match) throw new TypeError("Missing or invalid Digest header");
-  const actualDigest = new Uint8Array(await crypto.subtle.digest("SHA-256", bodyBytes));
-  const expectedDigest = Uint8Array.from(atob(match[1]), c => c.charCodeAt(0));
-  if (actualDigest.length !== expectedDigest.length || actualDigest.some((v, i) => v !== expectedDigest[i])) {
-    throw new TypeError("Request body Digest mismatch");
+  const signedHeaders = signature.headers.toLowerCase().split(/\s+/);
+  const requiresDigest = request.method.toUpperCase() === "POST";
+  if (requiresDigest && !digestHeader) throw new TypeError("Missing or invalid Digest header");
+  if (digestHeader) {
+    const match = /^SHA-256=([A-Za-z0-9+/=]+)$/i.exec(digestHeader);
+    if (!match) throw new TypeError("Missing or invalid Digest header");
+    const actualDigest = new Uint8Array(await crypto.subtle.digest("SHA-256", bodyBytes));
+    const expectedDigest = Uint8Array.from(atob(match[1]), c => c.charCodeAt(0));
+    if (actualDigest.length !== expectedDigest.length || actualDigest.some((v, i) => v !== expectedDigest[i])) {
+      throw new TypeError("Request body Digest mismatch");
+    }
   }
   const url = new URL(request.url);
-  const signedHeaders = signature.headers.toLowerCase().split(/\s+/);
-  if (!signedHeaders.includes("(request-target)") || !signedHeaders.includes("host") || !signedHeaders.includes("date") || !signedHeaders.includes("digest")) {
+  if (!signedHeaders.includes("(request-target)") || !signedHeaders.includes("host") || !signedHeaders.includes("date") ||
+      (requiresDigest && !signedHeaders.includes("digest")) || (signedHeaders.includes("digest") && !digestHeader)) {
     throw new TypeError("Required HTTP Signature headers are not signed");
   }
   const canonical = signedHeaders.map(name => {
@@ -272,15 +277,17 @@ export async function signHttpRequest({ url, method = "POST", bodyBytes = new Ui
   const target = new URL(requireHttpsUrl(url, "delivery URL"));
   const keyIdentifier = requireHttpsUrl(keyId, "keyId");
   const date = new Date(now).toUTCString();
+  const includeDigest = String(method).toUpperCase() === "POST";
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bodyBytes));
   const digestValue = btoa(String.fromCharCode(...digest));
-  const headers = "(request-target) host date digest";
-  const canonical = [
+  const headers = includeDigest ? "(request-target) host date digest" : "(request-target) host date";
+  const canonicalParts = [
     `(request-target): ${String(method).toLowerCase()} ${target.pathname}${target.search}`,
     `host: ${target.host}`,
-    `date: ${date}`,
-    `digest: SHA-256=${digestValue}`
-  ].join("\n");
+    `date: ${date}`
+  ];
+  if (includeDigest) canonicalParts.push(`digest: SHA-256=${digestValue}`);
+  const canonical = canonicalParts.join("\n");
   const body = requiredString(privateKeyPem, "private key", 16384)
     .replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   let binary;
@@ -291,7 +298,7 @@ export async function signHttpRequest({ url, method = "POST", bodyBytes = new Ui
   const signatureValue = btoa(String.fromCharCode(...signature));
   return {
     date,
-    digest: `SHA-256=${digestValue}`,
+    ...(includeDigest ? { digest: `SHA-256=${digestValue}` } : {}),
     signature: `keyId="${keyIdentifier}",algorithm="rsa-sha256",headers="${headers}",signature="${signatureValue}"`
   };
 }
