@@ -119,3 +119,22 @@ test("Accept and Reject responses must refer to a Follow by the signed actor", (
   assert.equal(validateInboundActivity(reject).type, "Reject");
   assert.throws(() => validateInboundActivity({ ...accept, object: { ...follow, object: "https://evil.example/@mallory" } }));
 });
+
+
+test("Update accepts a signed actor profile update with actor-owned keys", () => {
+  const actor = buildActor({ origin, username: "alice", publicKeyPem: pem });
+  const update = { id: origin + "/ap/activities/update-1", type: "Update", actor: actor.id,
+    object: { ...actor, publicKey: { ...actor.publicKey, owner: actor.id } } };
+  assert.equal(validateInboundActivity(update).type, "Update");
+  assert.throws(() => validateInboundActivity({ ...update, object: { ...update.object, id: "https://evil.example/@mallory" } }));
+  assert.throws(() => validateInboundActivity({ ...update, object: { ...update.object, publicKey: { ...actor.publicKey, owner: "https://evil.example/@mallory" } } }));
+});
+
+test("Update accepts only Notes attributed to the signing actor", () => {
+  const note = makeNote("update-note-1");
+  const update = { id: origin + "/ap/activities/update-note-1", type: "Update", actor: note.attributedTo,
+    object: { ...note, content: "Edited from Mastodon" } };
+  assert.equal(validateInboundActivity(update).object.content, "Edited from Mastodon");
+  assert.throws(() => validateInboundActivity({ ...update, object: { ...update.object, attributedTo: "https://evil.example/@mallory" } }));
+  assert.throws(() => validateInboundActivity({ ...update, object: { ...update.object, content: "x".repeat(20001) } }));
+});
