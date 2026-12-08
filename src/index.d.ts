@@ -29,4 +29,4 @@ export function buildAnnounce(input: { origin: string; username: string; activit
 export function signHttpRequest(input: {
   url: string; method?: string; bodyBytes?: ArrayBuffer | Uint8Array; keyId: string;
   privateKeyPem: string; now?: number;
-}): Promise<{ date: string; digest: string; signature: string }>;
+}): Promise<{ date: string; digest?: string; signature: string }>;
