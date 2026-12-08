@@ -52,6 +52,13 @@ The main runtime may enable federation only after it has:
 Until those runtime checks pass, federation remains disabled in production.
 
 
+## HTTP signature interoperability
+
+- Verify both draft-cavage HTTP Signatures and RFC9421 HTTP Message Signatures.
+- Use legacy signatures first for broad Fediverse compatibility; retry RFC9421 on HTTP 400/401 for Mastodon 4.7+ compatibility.
+- Authorized Fetch GETs must be signed, with RFC9421 fallback when a remote instance rejects the legacy form.
+- Legacy POST requests include the signed SHA-256 `Digest`; RFC9421 requests include a signed RFC9530 `Content-Digest`.
+
 ## Update and edit interoperability
 
 - Inbound `Update` activities may update only the signing actor's own Person/Service/Application/Organization document or a Note whose `attributedTo` matches that actor.
