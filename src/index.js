@@ -20,7 +20,7 @@ export function requireHttpsUrl(value, field = "URL") {
   return url.href;
 }
 
-export function buildActor({ origin, username, displayName, summary = "", publicKeyPem }) {
+export function buildActor({ origin, username, displayName, summary = "", publicKeyPem, iconUrl }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{1,63}$/.test(handle)) throw new TypeError("Invalid username");
@@ -33,6 +33,7 @@ export function buildActor({ origin, username, displayName, summary = "", public
     preferredUsername: handle,
     name: requiredString(displayName || handle, "display name", 120),
     summary: String(summary).slice(0, 1000),
+    ...(iconUrl ? { icon: { type: "Image", url: requireHttpsUrl(iconUrl, "profile photo URL") } } : {}),
     url: actorId,
     inbox: `${actorId}/inbox`,
     outbox: `${actorId}/outbox`,
