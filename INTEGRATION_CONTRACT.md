@@ -31,7 +31,7 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 
 ## Interoperability baseline
 
-- ActivityPub actor, inbox, outbox, Note, Create, Follow, Accept, Undo, Delete, Like, Announce, and shared inbox behavior.
+- ActivityPub actor, inbox, outbox, Note, Create, Update (actor and Note), Follow, Accept, Reject, Undo, Delete, Like, Announce, and shared inbox behavior.
 - WebFinger discovery for `acct:username@testagram.site`.
 - HTTP Signatures using RSA-SHA256 compatibility, with strict date and Digest validation.
 - HTTPS-only remote actor and delivery URLs.
@@ -51,6 +51,14 @@ The main runtime may enable federation only after it has:
 
 Until those runtime checks pass, federation remains disabled in production.
 
+
+## Update and edit interoperability
+
+- Inbound `Update` activities may update only the signing actor's own Person/Service/Application/Organization document or a Note whose `attributedTo` matches that actor.
+- Actor profile updates must preserve actor ID and public-key ownership; they must not permit an actor to replace another actor's identity or keys.
+- Note updates retain the original Note ID so Mastodon edits the existing status instead of creating a duplicate.
+- The main runtime decides whether the updated Note remains public. A visibility downgrade immediately removes the imported body and attachments from public Testagram feeds.
+- Re-publishing a changed Blogger post emits `Update` to accepted followers; unchanged content is not re-delivered.
 
 ## Nested reply interoperability
 
