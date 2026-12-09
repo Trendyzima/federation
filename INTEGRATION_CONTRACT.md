@@ -16,6 +16,15 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 | ActivityPub serialization, parsing and protocol conformance | `federation` |
 | Scheduled repository checks and organic editorial orchestration | `actions-rank` |
 
+## Permanent identity and privacy contract
+
+- The main Testagram runtime is the sole owner of the permanent Testagram user ID and account lifecycle.
+- ActivityPub actor IDs and actor URLs must remain stable for the lifetime of that Testagram user, including when the member changes their email address or username.
+- WebFinger resolves the member's current handle to the already-existing stable actor URL; it must not create a new actor identity.
+- Email is a private authentication, verification and recovery attribute. It must never be used as an ActivityPub actor ID, public actor URL, WebFinger identifier, public-key identifier, or ranking identity.
+- Federation protocol code must not create, merge, or reassign Testagram users. It consumes the canonical identity and actor mapping supplied by the main runtime.
+- Public profile fields and ActivityPub serialization must not expose login or recovery email unless a separate explicit product feature and member consent authorize that disclosure.
+
 ## Non-negotiable safety rules
 
 1. Federation is opt-in per account and per post. Only explicitly public content may be exported.
