@@ -13,7 +13,7 @@ A reusable, Cloudflare-Workers-compatible ActivityPub protocol package for Testa
 
 ## Protocol scope
 
-The first implementation provides ActivityPub actor, Note, Create, Follow/Accept/Undo builders and strict inbound object validation, plus HTTP Signature verification helpers. It is a protocol library, not a complete federated social network until the main runtime integrates authenticated inbox/outbox routes, persistent follow state, moderation, and retryable delivery.
+The package supplies ActivityPub serialization, parsing, validation, actor/Note/Create/Update/Follow helpers, legacy HTTP Signature verification, RFC9421 signing primitives and protocol conformance tests. The authoritative Worker integrates these primitives with account-owned actor identity, authenticated inbox/outbox and WebFinger routes, persistent follows and activity idempotency, moderation and visibility enforcement, SSRF-conscious remote fetches, queued delivery, retries and dead-letter handling. Federation remains member-opt-in and production activation is deliberately bounded: public WebFinger route ownership and live Mastodon/Misskey interoperability acceptance remain separate release gates, and DNS-rebinding defenses require independent validation. The package itself never owns those runtime routes, identities, storage or delivery jobs.
 
 ## Development
 
