@@ -38,6 +38,14 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 9. Editorial content follows the existing human-approval and dual-switch rules. Federation does not bypass them.
 10. This repository must not add a VPS, independent API, D1 database, member identity system, or production secrets.
 
+## Blogger media storage and reference boundary
+
+- Blogger remains the canonical permanent binary store for Testagram-authored public images and videos. The main runtime owns local-file selection, upload-session metadata, Blogger-editor handoff, synchronization, upload-status reconciliation and media ownership verification through its shared media orchestrator.
+- The main runtime must attach only owner-verified Blogger media references. A local object URL, prepared upload draft, or unverified provider response is never a publishable attachment.
+- Testagram does not send raw file bytes through an undocumented Blogger API upload endpoint. The actual binary ingestion uses Blogger's supported native editor; the main runtime's legacy binary upload route remains disabled until Google documents and the project verifies a supported API capability.
+- This repository consumes media references as protocol data only. It must not fetch, copy, transform, cache permanently, or re-host Blogger media binaries.
+- Federation exports only public media attached to explicitly public posts. Private, followers-only, blocked, deleted, moderated or encrypted-only media must never be federated. Remote attachments remain remote references and are subject to the existing SSRF-safe fetch and rendering rules.
+
 ## Interoperability baseline
 
 - ActivityPub actor, inbox, outbox, Note, Create, Update (actor and Note), Follow, Accept, Reject, Undo, Delete, Like, Announce, and shared inbox behavior.
