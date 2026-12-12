@@ -40,11 +40,13 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 
 ## Blogger media storage and reference boundary
 
-- Blogger remains the canonical permanent binary store for Testagram-authored public images and videos. The main runtime owns local-file selection, upload-session metadata, Blogger-editor handoff, synchronization, upload-status reconciliation and media ownership verification through its shared media orchestrator.
-- The main runtime must attach only owner-verified Blogger media references. A local object URL, prepared upload draft, or unverified provider response is never a publishable attachment.
-- Testagram does not send raw file bytes through an undocumented Blogger API upload endpoint. The actual binary ingestion uses Blogger's supported native editor; the main runtime's legacy binary upload route remains disabled until Google documents and the project verifies a supported API capability.
+- Blogger remains the canonical permanent binary host for Testagram-authored public images and videos. The main runtime owns local-file selection, the shared media picker/orchestrator, upload lifecycle, synchronization, upload-status reconciliation and owner verification.
+- Supported image ingestion uses Blogger's documented **Post using email (Mail2Blogger)** feature: the authenticated Testagram Worker receives a bounded local image, sends it to the member's encrypted Blogger email-to-post address through the Gmail API's `gmail.send` scope, then reconciles the uniquely marked Blogger draft. Gmail acceptance is only a delivery receipt; the main runtime may attach the image only after the exact Blogger draft and Blogger-hosted image pass provider and connected-blog ownership verification.
+- Video ingestion remains through Blogger's supported native editor. Testagram prepares a metadata-only Blogger draft; the member inserts the local video in Blogger, saves it and returns for exact-post synchronization and verification. Testagram must not send video files as Mail2Blogger attachments or claim that the video was uploaded by Testagram.
+- The main runtime must attach only owner-verified Blogger media references. A local object URL, Gmail receipt, prepared video draft, or unverified provider response is never a publishable attachment. D1 stores lifecycle, ownership and media-reference metadata only; it does not store media bytes.
+- Testagram does not send raw file bytes through an undocumented Blogger REST upload endpoint. Mail2Blogger image ingestion and the Blogger video editor are the supported provider paths; the main runtime must not invent private editor endpoints, replay browser cookies or introduce a competing binary store.
 - This repository consumes media references as protocol data only. It must not fetch, copy, transform, cache permanently, or re-host Blogger media binaries.
-- Federation exports only public media attached to explicitly public posts. Private, followers-only, blocked, deleted, moderated or encrypted-only media must never be federated. Remote attachments remain remote references and are subject to the existing SSRF-safe fetch and rendering rules.
+- Federation exports only verified public media attached to explicitly public posts. Private, followers-only, blocked, deleted, moderated, private-community or encrypted-only media must never be federated. Remote attachments remain remote references and are subject to the existing SSRF-safe fetch and rendering rules.
 
 ## Interoperability baseline
 
