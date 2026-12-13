@@ -171,7 +171,7 @@ function validateActivityPubTags(value) {
   if (!Array.isArray(value) || value.length > 30) throw new TypeError("Invalid ActivityPub hashtag list");
   const seen = new Set();
   for (const item of value) {
-    if (!item || typeof item !== "object" || Array.isArray(item) || item.type !== "Hashtag" || typeof item.name !== "string" || !/^#[\\p{L}\\p{N}_]{2,64}$/u.test(item.name)) throw new TypeError("Invalid ActivityPub hashtag");
+    if (!item || typeof item !== "object" || Array.isArray(item) || item.type !== "Hashtag" || typeof item.name !== "string" || !/^#[\p{L}\p{N}_]{2,64}$/u.test(item.name)) throw new TypeError("Invalid ActivityPub hashtag");
     requireHttpsUrl(item.href, "hashtag URL");
     const key = item.name.normalize("NFKC").toLocaleLowerCase();
     if (seen.has(key)) throw new TypeError("Duplicate ActivityPub hashtag");
