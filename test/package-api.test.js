@@ -9,6 +9,7 @@ const expectedExports = [
   "requireHttpsUrl",
   "buildActor",
   "buildNote",
+  "buildExternalVideo",
   "buildCreate",
   "buildAcceptFollow",
   "validateInboundActivity",
