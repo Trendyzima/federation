@@ -99,7 +99,7 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - The protocol package must preserve ActivityPub attachment metadata without interpreting a public URL as a license or as proof that a binary is safe.
 - The runtime's currently verified automated Blogger binary path is limited to JPEG, PNG and GIF through Mail2Blogger. Video uses Blogger's native editor. Audio and documents require a separately approved Google-hosted provider integration and remain pending until that integration is verified.
 - Private messages, followers-only objects, private communities, encrypted attachments, deleted content and restricted media must never be copied into public Blogger storage.
-- Cloudflare must not be used as a permanent media host, media proxy or binary cache. D1 and other Cloudflare state stores may retain lifecycle metadata and provider references only.
+- Cloudflare must not be used as a permanent media host or binary cache. The authoritative Testagram Worker may provide a bounded, no-store delivery gateway for registered Blogger-hosted media, including byte-range video streaming. That gateway must reject unapproved hosts and redirects and must not persist media bytes in Cache API, R2, D1, KV or Durable Objects. The federation protocol library itself must not fetch, proxy, cache or re-host media binaries; D1 and other Cloudflare state stores may retain lifecycle metadata and provider references only.
 - Provider success is not inferred from Gmail acceptance. The runtime must reconcile the exact Blogger draft and verify the provider-hosted URL before marking an attachment imported.
 
  
