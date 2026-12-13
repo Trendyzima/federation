@@ -20,6 +20,8 @@ const expectedExports = [
   "buildFollow",
   "buildUndo",
   "buildLike",
+  "normalizeMastodonMediaAttachment",
+  "normalizeMastodonMediaAttachments",
   "buildAnnounce",
   "signHttpRequest",
   "signHttpMessageRequest"
