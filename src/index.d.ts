@@ -7,7 +7,7 @@ export function buildActor(input: {
 }): Record<string, unknown>;
 export function buildNote(input: {
   origin: string; username: string; postId: string; content: string; published: string | Date;
-  canonicalUrl: string; followersOnly?: boolean; summary?: string;
+  canonicalUrl: string; followersOnly?: boolean; summary?: string; attachments?: unknown[];
 }): Record<string, unknown>;
 export function buildCreate(input: {
   origin: string; username: string; activityId: string; note: Record<string, any>;
@@ -33,3 +33,7 @@ export function signHttpRequest(input: {
   url: string; method?: string; bodyBytes?: ArrayBuffer | Uint8Array; keyId: string;
   privateKeyPem: string; now?: number;
 }): Promise<{ date: string; digest?: string; signature: string }>;
+
+export interface ActivityPubMediaAttachment { type: "Image" | "Document"; mediaType: string; url: string; name?: string; }
+export function normalizeMastodonMediaAttachment(value: unknown): ActivityPubMediaAttachment;
+export function normalizeMastodonMediaAttachments(value: unknown): ActivityPubMediaAttachment[];
