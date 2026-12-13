@@ -9,6 +9,10 @@ export function buildNote(input: {
   origin: string; username: string; postId: string; content: string; published: string | Date;
   canonicalUrl: string; followersOnly?: boolean; summary?: string;
 }): Record<string, unknown>;
+export function buildExternalVideo(input: {
+  origin: string; username: string; postId: string; title: string; summary?: string;
+  published: string | Date; canonicalUrl: string; provider?: "youtube";
+}): Record<string, unknown>;
 export function buildCreate(input: {
   origin: string; username: string; activityId: string; note: Record<string, any>;
 }): Record<string, unknown>;

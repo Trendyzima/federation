@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
+import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
 const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
@@ -8,6 +8,23 @@ const makeNote = (id, username = "alice") => buildNote({
   origin, username, postId: id, content: "Hello Fediverse",
   published: "2026-12-06T08:00:00Z",
   canonicalUrl: `https://www.testagram.site/posts/${id}`
+});
+
+test("external YouTube videos retain source attribution without embedding copied media", () => {
+  const video = buildExternalVideo({
+    origin, username: "alice", postId: "youtube-abcdefghijk",
+    title: "Original YouTube title", summary: "Original description",
+    published: "2026-12-12T10:00:00Z",
+    canonicalUrl: "https://www.youtube.com/watch?v=abcdefghijk"
+  });
+  assert.equal(video.type, "Video");
+  assert.equal(video.attributedTo, origin + "/@alice");
+  assert.deepEqual(video.url, { type: "Link", href: "https://www.youtube.com/watch?v=abcdefghijk", mediaType: "text/html" });
+  assert.equal("contentUrl" in video, false);
+  assert.throws(() => buildExternalVideo({
+    origin, username: "alice", postId: "bad", title: "Bad",
+    published: "2026-12-12T10:00:00Z", canonicalUrl: "https://example.com/video.mp4"
+  }), /Unsupported external video source/);
 });
 
 test("actor document uses stable HTTPS endpoints and key ownership", () => {

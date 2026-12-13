@@ -66,6 +66,36 @@ export function buildNote({ origin, username, postId, content, published, canoni
   };
 }
 
+/**
+ * Represent an externally hosted video without claiming or copying its media bytes.
+ * The canonical YouTube URL remains the playback target and source attribution.
+ */
+export function buildExternalVideo({ origin, username, postId, title, summary = "", published, canonicalUrl, provider = "youtube" }) {
+  const base = new URL(requireHttpsUrl(origin, "origin")).origin;
+  const handle = requiredString(username, "username", 64);
+  const id = requiredString(postId, "postId", 128);
+  const actor = `${base}/@${encodeURIComponent(handle)}`;
+  const date = new Date(published);
+  if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid published timestamp");
+  const source = requireHttpsUrl(canonicalUrl, "external video URL");
+  const parsed = new URL(source);
+  if (provider !== "youtube" || parsed.hostname !== "www.youtube.com" || parsed.pathname !== "/watch" || !/^[A-Za-z0-9_-]{11}$/.test(parsed.searchParams.get("v") || "")) {
+    throw new TypeError("Unsupported external video source");
+  }
+  return {
+    "@context": ACTIVITYSTREAMS_CONTEXT,
+    id: `${base}/ap/objects/${encodeURIComponent(id)}`,
+    type: "Video",
+    attributedTo: actor,
+    name: requiredString(title, "video title", 200),
+    ...(summary ? { summary: String(summary).slice(0, 1000) } : {}),
+    published: date.toISOString(),
+    url: { type: "Link", href: source, mediaType: "text/html" },
+    to: [ACTIVITYSTREAMS_PUBLIC],
+    cc: [`${actor}/followers`]
+  };
+}
+
 export function buildCreate({ origin, username, activityId, note }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
