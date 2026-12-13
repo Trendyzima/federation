@@ -127,6 +127,24 @@ export function buildAcceptFollow({ origin, username, activityId, follower }) {
   };
 }
 
+function validateActivityPubAttachments(value) {
+  if (value === undefined || value === null) return;
+  if (!Array.isArray(value) || value.length > 20) throw new TypeError("Invalid ActivityPub attachment list");
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        !["Image","Video","Audio","Document"].includes(String(item.type))) throw new TypeError("Invalid ActivityPub attachment");
+    const mediaType=requiredString(String(item.mediaType||""),"attachment media type",120).split(";",1)[0].trim().toLowerCase();
+    if ((item.type==="Image"&&!mediaType.startsWith("image/")) ||
+        (item.type==="Video"&&!mediaType.startsWith("video/")) ||
+        (item.type==="Audio"&&!mediaType.startsWith("audio/"))) throw new TypeError("ActivityPub attachment type does not match its media type");
+    const raw=Array.isArray(item.url)?item.url[0]:item.url;
+    const target=typeof raw==="string"?raw:raw&&typeof raw==="object"&&!Array.isArray(raw)?raw.href:"";
+    requireHttpsUrl(target,"attachment URL");
+    if (item.name!==undefined&&typeof item.name!=="string") throw new TypeError("Invalid attachment name");
+    if (typeof item.name==="string"&&item.name.length>300) throw new TypeError("Attachment name is too long");
+  }
+}
+
 export function validateInboundActivity(value, { maxContentLength = 20000 } = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Activity must be an object");
   const activity = value;
@@ -141,6 +159,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     if (requireHttpsUrl(object.attributedTo, "Note attribution") !== actor) throw new TypeError("Actor/object attribution mismatch");
     requireHttpsUrl(object.id, "Note id");
     if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
+    validateActivityPubAttachments(object.attachment);
     if (!Array.isArray(object.to) || !Array.isArray(object.cc || [])) throw new TypeError("Invalid Note addressing");
     for (const address of [...object.to, ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
   }
@@ -162,6 +181,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     } else if (object.type === "Note") {
       if (requireHttpsUrl(object.attributedTo, "Note attribution") !== actor) throw new TypeError("Actor/object attribution mismatch");
       if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
+      validateActivityPubAttachments(object.attachment);
       if (object.to !== undefined && !Array.isArray(object.to)) throw new TypeError("Invalid Note recipients");
       if (object.cc !== undefined && !Array.isArray(object.cc)) throw new TypeError("Invalid Note recipients");
       for (const address of [...(object.to || []), ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
