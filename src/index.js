@@ -225,7 +225,7 @@ async function verifyMessageSignature({request,bodyBytes,publicKeyPem,now,tolera
     if(component==="@authority")return url.host;
     if(component==="@scheme")return url.protocol.slice(0,-1);
     if(component==="@path")return url.pathname;
-    if(component==="@query")return url.search||"?";
+    if(component==="@query")return url.search;
     const value=request.headers.get(component);
     if(!value)throw new TypeError(`Missing signed HTTP Message Signature component: ${component}`);
     return value.trim();
