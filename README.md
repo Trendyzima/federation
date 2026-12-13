@@ -10,6 +10,7 @@ A reusable, Cloudflare-Workers-compatible ActivityPub protocol package for Testa
 - This repository contains protocol primitives, validation, interoperability fixtures, and conformance tests. It is **not** a separately deployed API, VPS service, member database, or identity provider.
 - `actions-rank` remains GitHub-Actions-only orchestration and repository contract validation.
 - The main runtime decides which Testagram objects are public and eligible for federation. A local member post is never silently made public by this package.
+- ActivityPub actor IDs are Testagram-owned and derived from the canonical Testagram origin and handle. They must not be derived from, keyed by, or changed with a member's Blogger blog ID; Blogger is a publishing/media destination, not the federation identity provider.
 
 ## Protocol scope
 
