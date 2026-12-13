@@ -46,7 +46,7 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 - The main runtime must attach only owner-verified Blogger media references. A local object URL, Gmail receipt, prepared video draft, or unverified provider response is never a publishable attachment. D1 stores lifecycle, ownership and media-reference metadata only; it does not store media bytes.
 - Testagram does not send raw file bytes through an undocumented Blogger REST upload endpoint. Mail2Blogger image ingestion and the Blogger video editor are the supported provider paths; the main runtime must not invent private editor endpoints, replay browser cookies or introduce a competing binary store.
 - This repository consumes media references as protocol data only. It must not fetch, copy, transform, cache permanently, or re-host Blogger media binaries.
-- Federation exports only verified public media attached to explicitly public posts. Private, followers-only, blocked, deleted, moderated, private-community or encrypted-only media must never be federated. Remote attachments remain remote references and are subject to the existing SSRF-safe fetch and rendering rules.
+- Federation exports only verified public media attached to explicitly public posts. Private, followers-only, blocked, deleted, moderated, private-community or encrypted-only media must never be federated. For inbound public posts, the authoritative Testagram runtime may offer a member-initiated import of eligible attachments into that member's connected Blogger blog after explicit redistribution-rights confirmation. The federation protocol library remains metadata-only: it parses attachment type, mediaType, URL and attribution but never fetches, copies, transforms, caches or re-hosts binaries. The runtime enforces HTTPS-only remote URL validation, redirect rejection, bounded streaming, signature/MIME checks, owner/blog idempotency, and verified provider reconciliation. Imported copies retain original actor/object/media attribution and are not represented as the remote author's own Blogger assets. Unimported attachments remain remote references.
 
 ## Interoperability baseline
 
@@ -89,3 +89,15 @@ Until those runtime checks pass, federation remains disabled in production.
 ## Nested reply interoperability
 
 The ActivityPub profile preserves the immediate parent in each reply Note's `inReplyTo` field. A reply to a reply points to that reply's stable ActivityPub object ID; the main Testagram Worker separately stores the root conversation anchor in D1. This allows recursive conversation rendering without turning this repository into a persistence or runtime owner. Public visibility, account federation settings, blocks, moderation and Delete propagation continue to be enforced by the main runtime.
+
+
+## Inbound Fediverse media migration (2026-12-13)
+
+- Inbound media migration is owned exclusively by the authoritative Testagram runtime in Trendyzima/blogger-and-GitHub-. This protocol package does not own media storage, provider credentials, D1 jobs, import UI or binary transfer.
+- A media attachment is eligible for public Blogger re-hosting only when its parent Note is public, current, non-deleted, non-moderated and not blocked for the importing member, and the member explicitly confirms redistribution rights.
+- The importing member's connected Blogger blog is the initial destination because the current media identity and Mail2Blogger grants are owner-scoped. The copy must retain source actor, object ID, canonical post URL and original media URL for attribution.
+- The protocol package must preserve ActivityPub attachment metadata without interpreting a public URL as a license or as proof that a binary is safe.
+- The runtime's currently verified automated Blogger binary path is limited to JPEG, PNG and GIF through Mail2Blogger. Video uses Blogger's native editor. Audio and documents require a separately approved Google-hosted provider integration and remain pending until that integration is verified.
+- Private messages, followers-only objects, private communities, encrypted attachments, deleted content and restricted media must never be copied into public Blogger storage.
+- Cloudflare must not be used as a permanent media host, media proxy or binary cache. D1 and other Cloudflare state stores may retain lifecycle metadata and provider references only.
+- Provider success is not inferred from Gmail acceptance. The runtime must reconcile the exact Blogger draft and verify the provider-hosted URL before marking an attachment imported.
