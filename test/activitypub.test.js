@@ -187,7 +187,7 @@ test("RFC9421 @query is the empty string when the target URI has no query compon
     name: "RSASSA-PKCS1-v1_5", modulusLength: 2048,
     publicExponent: new Uint8Array([1,0,1]), hash: "SHA-256"
   }, true, ["sign", "verify"]);
-  const toPem = (bytes, label) => `-----BEGIN ${label}-----\\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\\n")}\\n-----END ${label}-----`;
+  const toPem = (bytes, label) => `-----BEGIN ${label}-----\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----`;
   const privateKeyPem = toPem(await crypto.subtle.exportKey("pkcs8", pair.privateKey), "PRIVATE KEY");
   const publicKeyPem = toPem(await crypto.subtle.exportKey("spki", pair.publicKey), "PUBLIC KEY");
   const url = "https://remote.example/inbox";
@@ -199,7 +199,7 @@ test("RFC9421 @query is the empty string when the target URI has no query compon
   const digestValue = btoa(String.fromCharCode(...digest));
   const contentDigest = `sha-256=:${digestValue}:`;
   const signatureParams = `("@method" "@target-uri" "@query" "content-digest");created=${created};keyid="${keyId}";alg="rsa-v1_5-sha256"`;
-  const canonical = `"@method": POST\\n"@target-uri": ${url}\\n"@query": \\n"content-digest": ${contentDigest}\\n"@signature-params": ${signatureParams}`;
+  const canonical = `"@method": POST\n"@target-uri": ${url}\n"@query": \n"content-digest": ${contentDigest}\n"@signature-params": ${signatureParams}`;
   const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(canonical)));
   const request = new Request(url, {
     method: "POST", body,
