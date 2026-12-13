@@ -49,3 +49,10 @@ Remote HTML is untrusted. Sanitize to a narrow allowlist before rendering. Never
 ## Nested conversation replies
 
 For a reply Note, `inReplyTo` MUST identify the immediate parent ActivityPub object, not always the original top-level post. This preserves reply-to-reply structure across compatible servers. The Testagram Worker separately retains the canonical root post key for local conversation lookup, privacy checks and moderation. Each nested object remains subject to the root post's effective visibility and the author's federation setting. Do not flatten nested replies or infer parentage from message text.
+
+ 
+## Mastodon instance interoperability
+
+Testagram interoperates with existing Mastodon instances through ActivityPub. Members can discover and follow remote Mastodon handles; accepted remote public Create and Update activities are imported into the member's followed feed. Testagram posts explicitly shared by a member are exported as ActivityPub Create, Update and Delete activities to accepted followers on Mastodon and other compatible instances.
+
+Mastodon Document attachments may represent image, video or audio media. Attachments are metadata-only at protocol level, bounded, MIME/type checked and HTTPS validated. The production runtime never automatically fetches remote media for feed rendering. Member-initiated imports require public visibility, rights confirmation and verified upload into the importing member's own Blogger blog. Private/followers-only content is never copied into public Blogger storage or exported as public activity.
