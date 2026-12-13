@@ -247,3 +247,21 @@ test("Testagram ActivityPub Notes can export verified media metadata to Mastodon
   assert.equal(note.attachment[0].type, "Document");
   assert.equal(note.attachment[0].mediaType, "video/mp4");
 });
+
+test("Inbound Mastodon ActivityPub media attachments are bounded and type-checked", () => {
+  const create = buildCreate({ origin, username: "alice", activityId: "mastodon-media-1", note: makeNote("mastodon-media-post") });
+  create.object.attachment = [
+    { type: "Document", mediaType: "video/mp4", url: "https://media.mastodon.example/cache/video.mp4", name: "Video" },
+    { type: "Image", mediaType: "image/jpeg", url: [{ type: "Link", href: "https://media.mastodon.example/cache/photo.jpg" }] }
+  ];
+  assert.equal(validateInboundActivity(create).object.attachment.length, 2);
+  const bad = structuredClone(create);
+  bad.object.attachment[0].url = "http://127.0.0.1/private";
+  assert.throws(() => validateInboundActivity(bad));
+  const mismatch = structuredClone(create);
+  mismatch.object.attachment[0].mediaType = "image/jpeg";
+  assert.throws(() => validateInboundActivity(mismatch));
+  const oversized = structuredClone(create);
+  oversized.object.attachment = Array(21).fill(create.object.attachment[0]);
+  assert.throws(() => validateInboundActivity(oversized));
+});
