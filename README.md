@@ -22,6 +22,9 @@ Requires Node.js 20 or newer.
 ```sh
 npm test
 npm run check
+npm pack --dry-run
 ```
+
+CI verifies the complete public export surface and matching TypeScript declarations on Node.js 20 and 22. The package check is a dry run; it does not publish a release.
 
 No production secrets are stored here. No scheduled workflow publishes content.
