@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl, normalizeMastodonMediaAttachment, normalizeMastodonMediaAttachments } from "../src/index.js";
+import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl, normalizeMastodonMediaAttachment, normalizeMastodonMediaAttachments, normalizeHashtags } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
 const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
@@ -274,4 +274,23 @@ test("Inbound Mastodon ActivityPub media attachments are bounded and type-checke
   assert.throws(() => validateInboundActivity(mismatch));
   const oversized = structuredClone(create); oversized.object.attachment = Array(21).fill(create.object.attachment[0]);
   assert.throws(() => validateInboundActivity(oversized));
+});
+
+
+test("Mastodon-compatible hashtag tags are normalized, deduplicated and safely serialized", () => {
+  const note = buildNote({ origin, username: "alice", postId: "tagged", content: "Kenya creators", published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/tagged", hashtags: ["#Kenya", "technology", "KENYA", "AI_Community"] });
+  assert.deepEqual(note.tag.map(item => item.name), ["#Kenya", "#technology", "#AI_Community"]);
+  assert.equal(note.tag[0].type, "Hashtag");
+  assert.equal(note.tag[0].href, origin + "/tags/Kenya");
+  const inbound = buildCreate({ origin, username: "alice", activityId: "tagged-create", note });
+  assert.equal(validateInboundActivity(inbound).type, "Create");
+  assert.throws(() => normalizeHashtags(["bad tag"]));
+  assert.throws(() => normalizeHashtags(["a"]));
+  assert.throws(() => normalizeHashtags(Array.from({ length: 31 }, (_, i) => "tag" + i)));
+  const poisoned = structuredClone(inbound);
+  poisoned.object.tag[0].href = "http://evil.example/tag";
+  assert.throws(() => validateInboundActivity(poisoned));
+  const duplicate = structuredClone(inbound);
+  duplicate.object.tag.push({ ...duplicate.object.tag[0], name: "#kenya" });
+  assert.throws(() => validateInboundActivity(duplicate));
 });

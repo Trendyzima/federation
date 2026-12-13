@@ -22,6 +22,7 @@ const expectedExports = [
   "buildLike",
   "normalizeMastodonMediaAttachment",
   "normalizeMastodonMediaAttachments",
+  "normalizeHashtags",
   "buildAnnounce",
   "signHttpRequest",
   "signHttpMessageRequest"

@@ -7,7 +7,7 @@ export function buildActor(input: {
 }): Record<string, unknown>;
 export function buildNote(input: {
   origin: string; username: string; postId: string; content: string; published: string | Date;
-  canonicalUrl: string; followersOnly?: boolean; summary?: string; attachments?: unknown[];
+  canonicalUrl: string; followersOnly?: boolean; summary?: string; attachments?: unknown[]; hashtags?: string[];
 }): Record<string, unknown>;
 export function buildExternalVideo(input: {
   origin: string; username: string; postId: string; title: string; summary?: string;
@@ -41,3 +41,5 @@ export function signHttpRequest(input: {
 export interface ActivityPubMediaAttachment { type: "Image" | "Document"; mediaType: string; url: string; name?: string; }
 export function normalizeMastodonMediaAttachment(value: unknown): ActivityPubMediaAttachment;
 export function normalizeMastodonMediaAttachments(value: unknown): ActivityPubMediaAttachment[];
+
+export function normalizeHashtags(value: unknown): string[];

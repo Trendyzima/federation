@@ -64,7 +64,22 @@ export function normalizeMastodonMediaAttachments(value) {
   return value.map(normalizeMastodonMediaAttachment);
 }
 
-export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "", attachments = [] }) {
+export function normalizeHashtags(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 30) throw new TypeError("Invalid hashtag list");
+  const seen = new Set();
+  const result = [];
+  for (const raw of value) {
+    if (typeof raw !== "string") throw new TypeError("Invalid hashtag");
+    const name = raw.trim().replace(/^#+/, "").normalize("NFKC");
+    if (!/^[\p{L}\p{N}_]{2,64}$/u.test(name)) throw new TypeError("Invalid hashtag");
+    const key = name.toLocaleLowerCase();
+    if (!seen.has(key)) { seen.add(key); result.push(name); }
+  }
+  return result;
+}
+
+export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "", attachments = [], hashtags = [] }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   const id = requiredString(postId, "postId", 128);
@@ -82,6 +97,7 @@ export function buildNote({ origin, username, postId, content, published, canoni
     published: date.toISOString(),
     url: requireHttpsUrl(canonicalUrl, "canonical post URL"),
     attachment: normalizeMastodonMediaAttachments(attachments),
+    ...(normalizeHashtags(hashtags).length ? { tag: normalizeHashtags(hashtags).map(name => ({ type: "Hashtag", href: `${base}/tags/${encodeURIComponent(name)}`, name: `#${name}` })) } : {}),
     to: followersOnly ? [`${actor}/followers`] : [ACTIVITYSTREAMS_PUBLIC],
     cc: followersOnly ? [] : [`${actor}/followers`]
   };
@@ -150,6 +166,19 @@ export function buildAcceptFollow({ origin, username, activityId, follower }) {
   };
 }
 
+function validateActivityPubTags(value) {
+  if (value === undefined || value === null) return;
+  if (!Array.isArray(value) || value.length > 30) throw new TypeError("Invalid ActivityPub hashtag list");
+  const seen = new Set();
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item) || item.type !== "Hashtag" || typeof item.name !== "string" || !/^#[\p{L}\p{N}_]{2,64}$/u.test(item.name)) throw new TypeError("Invalid ActivityPub hashtag");
+    requireHttpsUrl(item.href, "hashtag URL");
+    const key = item.name.normalize("NFKC").toLocaleLowerCase();
+    if (seen.has(key)) throw new TypeError("Duplicate ActivityPub hashtag");
+    seen.add(key);
+  }
+}
+
 function validateActivityPubAttachments(value) {
   if (value === undefined || value === null) return;
   const attachments=Array.isArray(value)?value:[value];
@@ -184,6 +213,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     requireHttpsUrl(object.id, "Note id");
     if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
     validateActivityPubAttachments(object.attachment);
+    validateActivityPubTags(object.tag);
     if (!Array.isArray(object.to) || !Array.isArray(object.cc || [])) throw new TypeError("Invalid Note addressing");
     for (const address of [...object.to, ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
   }
@@ -206,6 +236,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
       if (requireHttpsUrl(object.attributedTo, "Note attribution") !== actor) throw new TypeError("Actor/object attribution mismatch");
       if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
       validateActivityPubAttachments(object.attachment);
+      validateActivityPubTags(object.tag);
       if (object.to !== undefined && !Array.isArray(object.to)) throw new TypeError("Invalid Note recipients");
       if (object.cc !== undefined && !Array.isArray(object.cc)) throw new TypeError("Invalid Note recipients");
       for (const address of [...(object.to || []), ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
