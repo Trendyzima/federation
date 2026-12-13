@@ -44,7 +44,34 @@ export function buildActor({ origin, username, displayName, summary = "", public
   };
 }
 
-export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "" }) {
+/**
+ * Normalize media metadata from Mastodon's REST API into ActivityPub
+ * attachment objects. This is metadata-only: callers must not fetch or
+ * re-host the URL unless a separate, member-initiated rights-gated import
+ * workflow approves it.
+ */
+export function normalizeMastodonMediaAttachment(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid Mastodon media attachment");
+  const item = value;
+  const kind = String(item.type || "").toLowerCase();
+  const mediaType = requiredString(String(item.mime_type || item.mimeType || ""), "Mastodon media type", 120).split(";", 1)[0].trim().toLowerCase();
+  const candidate = typeof item.remote_url === "string" && item.remote_url ? item.remote_url : item.url;
+  const url = requireHttpsUrl(candidate, "Mastodon media URL");
+  const allowed = kind === "image" ? mediaType.startsWith("image/") :
+    kind === "video" || kind === "gifv" ? mediaType.startsWith("video/") :
+    kind === "audio" ? mediaType.startsWith("audio/") : false;
+  if (!allowed) throw new TypeError("Mastodon attachment type does not match its MIME type");
+  const name = typeof item.description === "string" ? item.description.trim().slice(0, 300) :
+    typeof item.name === "string" ? item.name.trim().slice(0, 300) : "";
+  return { type: kind === "image" ? "Image" : "Document", mediaType, url, ...(name ? { name } : {}) };
+}
+
+export function normalizeMastodonMediaAttachments(value) {
+  if (!Array.isArray(value) || value.length > 20) throw new TypeError("Invalid Mastodon media attachment list");
+  return value.map(normalizeMastodonMediaAttachment);
+}
+
+export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "", attachments = [] }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   const id = requiredString(postId, "postId", 128);
@@ -61,6 +88,7 @@ export function buildNote({ origin, username, postId, content, published, canoni
     ...(summary ? { summary: String(summary).slice(0, 500) } : {}),
     published: date.toISOString(),
     url: requireHttpsUrl(canonicalUrl, "canonical post URL"),
+    attachment: normalizeMastodonMediaAttachments(attachments),
     to: followersOnly ? [`${actor}/followers`] : [ACTIVITYSTREAMS_PUBLIC],
     cc: followersOnly ? [] : [`${actor}/followers`]
   };
