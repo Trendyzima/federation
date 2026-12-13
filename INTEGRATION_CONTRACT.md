@@ -51,7 +51,7 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 ## Interoperability baseline
 
 - ActivityPub actor, inbox, outbox, Note, Create, Update (actor and Note), Follow, Accept, Reject, Undo, Delete, Like, Announce, and shared inbox behavior.
-- WebFinger discovery for `acct:username@testagram.site`.
+- WebFinger discovery for `acct:username@api.flixnet.testagram.site`, resolving to the immutable actor at `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}`; the human-facing profile remains on `https://testagram.site`.
 - HTTP Signatures using RSA-SHA256 compatibility, with strict date and Digest validation.
 - HTTPS-only remote actor and delivery URLs.
 - Public addressing uses `https://www.w3.org/ns/activitystreams#Public`; followers are addressed through the actor's followers collection.

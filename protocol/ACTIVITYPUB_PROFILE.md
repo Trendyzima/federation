@@ -2,16 +2,21 @@
 
 This document defines the interoperability profile implemented by this package and consumed by the authoritative Testagram Worker.
 
-## Canonical identifiers
+## Canonical production identifiers
 
-- Actor: `https://www.testagram.site/@{username}`
-- Inbox: `https://www.testagram.site/@{username}/inbox`
-- Outbox: `https://www.testagram.site/@{username}/outbox`
-- Followers: `https://www.testagram.site/@{username}/followers`
-- Following: `https://www.testagram.site/@{username}/following`
-- WebFinger: `https://www.testagram.site/.well-known/webfinger?resource=acct:{username}@testagram.site`
+The authoritative Worker configuration sets `FEDERATION_ORIGIN=https://api.flixnet.testagram.site`. Production identifiers therefore use the API origin and immutable Testagram user ID:
 
-The production runtime must confirm the canonical origin and route mapping before advertising actors. Actor identifiers must remain stable across username changes; the runtime should use an immutable actor ID or permanent redirect strategy.
+- Actor: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}`
+- Inbox: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}/inbox`
+- Outbox: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}/outbox`
+- Followers: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}/followers`
+- Following: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}/following`
+- Shared inbox: `https://api.flixnet.testagram.site/inbox`
+- WebFinger: `https://api.flixnet.testagram.site/.well-known/webfinger?resource=acct:{username}@api.flixnet.testagram.site`
+
+The human-facing profile and canonical post URLs remain on `https://testagram.site`; they are not the ActivityPub actor origin. Actor identifiers must remain stable across username changes and must never be derived from email addresses.
+
+The package's `buildActor` and `buildNote` helpers retain username-based identifiers for isolated serialization fixtures and generic protocol examples. The production Worker must bind their output to the immutable actor URL above before persistence or delivery; those convenience helper URLs are not the production actor contract.
 
 ## Supported public objects
 
