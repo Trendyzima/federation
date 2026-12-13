@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl } from "../src/index.js";
+import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl, normalizeMastodonMediaAttachment, normalizeMastodonMediaAttachments } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
 const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
@@ -238,4 +238,40 @@ test("RFC9421 @query is the empty string when the target URI has no query compon
   const verified = await verifyHttpSignature({ request, bodyBytes: body, publicKeyPem, now });
   assert.equal(verified.valid, true);
   assert.equal(verified.actorId, origin + "/@alice");
+});
+
+test("Mastodon REST media attachments normalize to ActivityPub metadata without fetching binaries", () => {
+  const attachments = normalizeMastodonMediaAttachments([
+    { id: "1", type: "image", url: "https://media.example/files/photo.jpg", remote_url: "https://media.example/files/photo.jpg", mime_type: "image/jpeg", description: "Photo" },
+    { id: "2", type: "video", url: "https://media.example/files/clip.mp4", mime_type: "video/mp4", description: "Clip" },
+    { id: "3", type: "gifv", url: "https://media.example/files/loop.mp4", mime_type: "video/mp4" }
+  ]);
+  assert.deepEqual(attachments.map(x => x.type), ["Image", "Document", "Document"]);
+  assert.equal(attachments[0].name, "Photo");
+  assert.equal(attachments[1].mediaType, "video/mp4");
+  assert.throws(() => normalizeMastodonMediaAttachment({ type: "image", url: "http://media.example/a.jpg", mime_type: "image/jpeg" }));
+  assert.throws(() => normalizeMastodonMediaAttachment({ type: "video", url: "https://media.example/a.jpg", mime_type: "image/jpeg" }));
+  assert.throws(() => normalizeMastodonMediaAttachments(Array(21).fill({ type: "image", url: "https://media.example/a.jpg", mime_type: "image/jpeg" })));
+});
+test("Testagram ActivityPub Notes can export verified media metadata to Mastodon-compatible servers", () => {
+  const note = buildNote({ origin, username: "alice", postId: "post-media", content: "Video",
+    published: "2026-12-06T08:00:00Z", canonicalUrl: "https://www.testagram.site/posts/post-media",
+    attachments: [{ type: "video", url: "https://media.example/clip.mp4", mime_type: "video/mp4" }] });
+  assert.equal(note.attachment.length, 1);
+  assert.equal(note.attachment[0].type, "Document");
+  assert.equal(note.attachment[0].mediaType, "video/mp4");
+});
+test("Inbound Mastodon ActivityPub media attachments are bounded and type-checked", () => {
+  const create = buildCreate({ origin, username: "alice", activityId: "mastodon-media-1", note: makeNote("mastodon-media-post") });
+  create.object.attachment = [
+    { type: "Document", mediaType: "video/mp4", url: "https://media.mastodon.example/cache/video.mp4", name: "Video" },
+    { type: "Image", mediaType: "image/jpeg", url: [{ type: "Link", href: "https://media.mastodon.example/cache/photo.jpg" }] }
+  ];
+  assert.equal(validateInboundActivity(create).object.attachment.length, 2);
+  const bad = structuredClone(create); bad.object.attachment[0].url = "http://127.0.0.1/private";
+  assert.throws(() => validateInboundActivity(bad));
+  const mismatch = structuredClone(create); mismatch.object.attachment[0].type = "Video"; mismatch.object.attachment[0].mediaType = "image/jpeg";
+  assert.throws(() => validateInboundActivity(mismatch));
+  const oversized = structuredClone(create); oversized.object.attachment = Array(21).fill(create.object.attachment[0]);
+  assert.throws(() => validateInboundActivity(oversized));
 });

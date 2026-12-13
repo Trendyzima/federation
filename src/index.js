@@ -44,7 +44,27 @@ export function buildActor({ origin, username, displayName, summary = "", public
   };
 }
 
-export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "" }) {
+export function normalizeMastodonMediaAttachment(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid Mastodon media attachment");
+  const item = value;
+  const kind = String(item.type || "").toLowerCase();
+  const mediaType = requiredString(String(item.mime_type || item.mimeType || ""), "Mastodon media type", 120).split(";", 1)[0].trim().toLowerCase();
+  const candidate = typeof item.remote_url === "string" && item.remote_url ? item.remote_url : item.url;
+  const url = requireHttpsUrl(candidate, "Mastodon media URL");
+  const allowed = kind === "image" ? mediaType.startsWith("image/") :
+    kind === "video" || kind === "gifv" ? mediaType.startsWith("video/") :
+    kind === "audio" ? mediaType.startsWith("audio/") : false;
+  if (!allowed) throw new TypeError("Mastodon attachment type does not match its MIME type");
+  const name = typeof item.description === "string" ? item.description.trim().slice(0, 300) :
+    typeof item.name === "string" ? item.name.trim().slice(0, 300) : "";
+  return { type: kind === "image" ? "Image" : "Document", mediaType, url, ...(name ? { name } : {}) };
+}
+export function normalizeMastodonMediaAttachments(value) {
+  if (!Array.isArray(value) || value.length > 20) throw new TypeError("Invalid Mastodon media attachment list");
+  return value.map(normalizeMastodonMediaAttachment);
+}
+
+export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "", attachments = [] }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   const id = requiredString(postId, "postId", 128);
@@ -61,6 +81,7 @@ export function buildNote({ origin, username, postId, content, published, canoni
     ...(summary ? { summary: String(summary).slice(0, 500) } : {}),
     published: date.toISOString(),
     url: requireHttpsUrl(canonicalUrl, "canonical post URL"),
+    attachment: normalizeMastodonMediaAttachments(attachments),
     to: followersOnly ? [`${actor}/followers`] : [ACTIVITYSTREAMS_PUBLIC],
     cc: followersOnly ? [] : [`${actor}/followers`]
   };
@@ -129,6 +150,25 @@ export function buildAcceptFollow({ origin, username, activityId, follower }) {
   };
 }
 
+function validateActivityPubAttachments(value) {
+  if (value === undefined || value === null) return;
+  const attachments=Array.isArray(value)?value:[value];
+  if (attachments.length > 20) throw new TypeError("Invalid ActivityPub attachment list");
+  for (const item of attachments) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        !["Image","Video","Audio","Document"].includes(String(item.type))) throw new TypeError("Invalid ActivityPub attachment");
+    const mediaType=requiredString(String(item.mediaType||""),"attachment media type",120).split(";",1)[0].trim().toLowerCase();
+    if ((item.type==="Image"&&!mediaType.startsWith("image/")) ||
+        (item.type==="Video"&&!mediaType.startsWith("video/")) ||
+        (item.type==="Audio"&&!mediaType.startsWith("audio/"))) throw new TypeError("ActivityPub attachment type does not match its media type");
+    const raw=Array.isArray(item.url)?item.url[0]:item.url;
+    const target=typeof raw==="string"?raw:raw&&typeof raw==="object"&&!Array.isArray(raw)?raw.href:"";
+    requireHttpsUrl(target,"attachment URL");
+    if (item.name!==undefined&&typeof item.name!=="string") throw new TypeError("Invalid attachment name");
+    if (typeof item.name==="string"&&item.name.length>300) throw new TypeError("Attachment name is too long");
+  }
+}
+
 export function validateInboundActivity(value, { maxContentLength = 20000 } = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Activity must be an object");
   const activity = value;
@@ -143,6 +183,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     if (requireHttpsUrl(object.attributedTo, "Note attribution") !== actor) throw new TypeError("Actor/object attribution mismatch");
     requireHttpsUrl(object.id, "Note id");
     if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
+    validateActivityPubAttachments(object.attachment);
     if (!Array.isArray(object.to) || !Array.isArray(object.cc || [])) throw new TypeError("Invalid Note addressing");
     for (const address of [...object.to, ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
   }
@@ -164,6 +205,7 @@ export function validateInboundActivity(value, { maxContentLength = 20000 } = {}
     } else if (object.type === "Note") {
       if (requireHttpsUrl(object.attributedTo, "Note attribution") !== actor) throw new TypeError("Actor/object attribution mismatch");
       if (typeof object.content !== "string" || object.content.length > maxContentLength) throw new TypeError("Invalid Note content");
+      validateActivityPubAttachments(object.attachment);
       if (object.to !== undefined && !Array.isArray(object.to)) throw new TypeError("Invalid Note recipients");
       if (object.cc !== undefined && !Array.isArray(object.cc)) throw new TypeError("Invalid Note recipients");
       for (const address of [...(object.to || []), ...(object.cc || [])]) requireHttpsUrl(address, "Note recipient");
