@@ -29,3 +29,7 @@ npm pack --dry-run
 CI verifies the complete public export surface and matching TypeScript declarations on Node.js 20 and 22. The package check is a dry run; it does not publish a release.
 
 No production secrets are stored here. No scheduled workflow publishes content.
+
+## External video objects
+
+The protocol library can represent a member-authorized external YouTube video as an ActivityStreams `Video` object whose URL is a canonical YouTube watch link. It preserves Testagram actor attribution and source identity, and deliberately does not emit a copied `contentUrl`, media bytes, or a substitute playback endpoint. The production runtime remains responsible for OAuth consent, visibility checks, member controls, API-data retention, moderation, and feed indexing. This helper is protocol serialization only.
