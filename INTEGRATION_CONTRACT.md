@@ -101,3 +101,11 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - Private messages, followers-only objects, private communities, encrypted attachments, deleted content and restricted media must never be copied into public Blogger storage.
 - Cloudflare must not be used as a permanent media host, media proxy or binary cache. D1 and other Cloudflare state stores may retain lifecycle metadata and provider references only.
 - Provider success is not inferred from Gmail acceptance. The runtime must reconcile the exact Blogger draft and verify the provider-hosted URL before marking an attachment imported.
+
+
+## Mastodon media interoperability
+
+- Mastodon REST media attachment metadata may be normalized into ActivityPub Image or Document attachment objects; normalization is metadata-only and never downloads media.
+- Outbound public Notes may carry bounded HTTPS attachment metadata so Mastodon instances can render remote media where their policies permit.
+- Importing remote Mastodon media remains a separate member-initiated, rights-confirmed operation in the authoritative Testagram Worker. Unimported media stays a source-attributed remote reference; no automatic binary proxy, permanent Cloudflare cache, or unverified Blogger asset is permitted.
+- Mastodon image, video, gifv, and audio attachment types must agree with MIME types. remote_url is preferred when present; all attachment URLs must be HTTPS and credential-free.
