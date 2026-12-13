@@ -50,7 +50,7 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 
 ## Interoperability baseline
 
-- ActivityPub actor, inbox, outbox, Note, Create, Update (actor and Note), Follow, Accept, Reject, Undo, Delete, Like, Announce, and shared inbox behavior.
+- ActivityPub actor, inbox, outbox, Note, Create, Update (actor and Note), Follow, Accept, Reject, Undo, Delete, Like, Announce, Hashtag tags, and shared inbox behavior.
 - WebFinger discovery for `acct:username@api.flixnet.testagram.site`, resolving to the immutable actor at `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}`; the human-facing profile remains on `https://testagram.site`.
 - HTTP Signatures using RSA-SHA256 compatibility, with strict date and Digest validation.
 - HTTPS-only remote actor and delivery URLs.
@@ -110,3 +110,12 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - Public outbound Notes may include bounded HTTPS media references. Only owner-verified Blogger media is exported by the production runtime.
 - Remote Mastodon media remains a source-attributed remote reference until the member explicitly confirms redistribution rights and the authoritative runtime verifies a copy on that member's Blogger blog.
 - Mastodon imports and exports use ActivityPub actor discovery, follows, signed Create/Update/Delete activities and the durable Testagram delivery queue. This protocol package does not become a separate runtime or store media bytes.
+
+
+## Mastodon hashtag interoperability
+
+- Outbound public and followers-only Notes may carry ActivityStreams `tag` entries with `type: Hashtag`, a canonical HTTPS Testagram topic URL and a normalized `#name`.
+- The package accepts at most 30 unique Unicode letter/number/underscore tags, normalizes NFKC and case-insensitive duplicates, and rejects malformed names.
+- Inbound Create and Note Update activities validate tag type, name, HTTPS href, maximum count and duplicate names before the authoritative runtime persists them.
+- The production Worker derives outbound tags from the member-owned Blogger post labels and authored hashtags. It does not change the post's Blogger ownership, canonical URL, visibility or source attribution.
+- Hashtag follows, mutes, discovery ranking and topic persistence remain owned by the authoritative Testagram Worker; the protocol package does not create a second social graph.
