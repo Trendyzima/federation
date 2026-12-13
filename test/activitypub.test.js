@@ -18,6 +18,15 @@ test("actor document uses stable HTTPS endpoints and key ownership", () => {
   assert.equal(actor.endpoints.sharedInbox, origin + "/inbox");
 });
 
+test("ActivityPub actor identity remains independent of Blogger publishing destinations", () => {
+  const first = buildActor({ origin, username: "alice", displayName: "Alice", publicKeyPem: pem });
+  const renamed = buildActor({ origin, username: "alice", displayName: "Alice Updated", publicKeyPem: pem });
+  assert.equal(first.id, origin + "/@alice");
+  assert.equal(renamed.id, first.id);
+  assert.equal(Object.hasOwn(first, "blogId"), false);
+  assert.equal(Object.hasOwn(first, "bloggerId"), false);
+});
+
 test("actor publishes an optional HTTPS profile photo", () => {
   const actor = buildActor({ origin, username: "trendy", publicKeyPem: pem, iconUrl: "https://cdn.testagram.site/avatar.jpg" });
   assert.deepEqual(actor.icon, { type: "Image", url: "https://cdn.testagram.site/avatar.jpg" });
