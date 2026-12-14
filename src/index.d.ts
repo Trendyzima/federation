@@ -10,7 +10,7 @@ export function buildNote(input: {
   canonicalUrl: string; followersOnly?: boolean; summary?: string; attachments?: unknown[]; hashtags?: string[];
 }): Record<string, unknown>;
 export function buildExternalVideo(input: {
-  origin: string; username: string; postId: string; title: string; summary?: string;
+  origin: string; username: string; actorUrl?: string; postId: string; title: string; summary?: string;
   published: string | Date; canonicalUrl: string; provider?: "youtube";
 }): Record<string, unknown>;
 export function buildCreate(input: {
@@ -31,7 +31,7 @@ export function verifyHttpSignature(input: {
 export function buildFollow(input: { origin: string; username: string; actorUrl?: string; activityId: string; targetActor: string }): Record<string, unknown>;
 export function buildUndo(input: { origin: string; username: string; actorUrl?: string; activityId: string; originalActivity: Record<string, any> }): Record<string, unknown>;
 export function buildLike(input: { origin: string; username: string; actorUrl?: string; activityId: string; objectId: string }): Record<string, unknown>;
-export function buildAnnounce(input: { origin: string; username: string; activityId: string; objectId: string }): Record<string, unknown>;
+export function buildAnnounce(input: { origin: string; username: string; actorUrl?: string; activityId: string; objectId: string }): Record<string, unknown>;
 export function signHttpMessageRequest(input: { url:string; method?:string; bodyBytes?:ArrayBuffer|Uint8Array; keyId:string; privateKeyPem:string; now?:number }): Promise<{contentDigest:string;signatureInput:string;signature:string}>;
 export function signHttpRequest(input: {
   url: string; method?: string; bodyBytes?: ArrayBuffer | Uint8Array; keyId: string;
