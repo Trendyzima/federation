@@ -20,11 +20,22 @@ export function requireHttpsUrl(value, field = "URL") {
   return url.href;
 }
 
-export function buildActor({ origin, username, displayName, summary = "", publicKeyPem, iconUrl }) {
+function resolveActorId(base, username, actorUrl) {
+  const handle = requiredString(username, "username", 64);
+  if (actorUrl === undefined || actorUrl === null || actorUrl === "") return base + "/@" + encodeURIComponent(handle);
+  const resolved = requireHttpsUrl(actorUrl, "actor URL");
+  const parsed = new URL(resolved);
+  if (parsed.origin !== base || parsed.search || parsed.hash) {
+    throw new TypeError("Actor URL must be a canonical HTTPS URL on the configured origin");
+  }
+  return resolved;
+}
+
+export function buildActor({ origin, username, actorUrl, displayName, summary = "", publicKeyPem, iconUrl }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{1,63}$/.test(handle)) throw new TypeError("Invalid username");
-  const actorId = `${base}/@${encodeURIComponent(handle)}`;
+  const actorId = resolveActorId(base, handle, actorUrl);
   const key = requiredString(publicKeyPem, "public key", 8192);
   return {
     "@context": [ACTIVITYSTREAMS_CONTEXT, SECURITY_CONTEXT],
@@ -79,11 +90,11 @@ export function normalizeHashtags(value) {
   return result;
 }
 
-export function buildNote({ origin, username, postId, content, published, canonicalUrl, followersOnly = false, summary = "", attachments = [], hashtags = [] }) {
+export function buildNote({ origin, username, actorUrl, postId, content, published, canonicalUrl, followersOnly = false, summary = "", attachments = [], hashtags = [] }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   const id = requiredString(postId, "postId", 128);
-  const actor = `${base}/@${encodeURIComponent(handle)}`;
+  const actor = resolveActorId(base, handle, actorUrl);
   const body = requiredString(content, "content", 20000);
   const date = new Date(published);
   if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid published timestamp");
@@ -107,11 +118,11 @@ export function buildNote({ origin, username, postId, content, published, canoni
  * Represent an externally hosted video without claiming or copying its media bytes.
  * The canonical YouTube URL remains the playback target and source attribution.
  */
-export function buildExternalVideo({ origin, username, postId, title, summary = "", published, canonicalUrl, provider = "youtube" }) {
+export function buildExternalVideo({ origin, username, actorUrl, postId, title, summary = "", published, canonicalUrl, provider = "youtube" }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
   const id = requiredString(postId, "postId", 128);
-  const actor = `${base}/@${encodeURIComponent(handle)}`;
+  const actor = resolveActorId(base, handle, actorUrl);
   const date = new Date(published);
   if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid published timestamp");
   const source = requireHttpsUrl(canonicalUrl, "external video URL");
@@ -133,10 +144,10 @@ export function buildExternalVideo({ origin, username, postId, title, summary = 
   };
 }
 
-export function buildCreate({ origin, username, activityId, note }) {
+export function buildCreate({ origin, username, actorUrl, activityId, note }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
   const handle = requiredString(username, "username", 64);
-  const actor = `${base}/@${encodeURIComponent(handle)}`;
+  const actor = resolveActorId(base, handle, actorUrl);
   if (!note || note.type !== "Note" || note.attributedTo !== actor || typeof note.id !== "string") {
     throw new TypeError("Create object must be a Note attributed to its actor");
   }
@@ -152,9 +163,9 @@ export function buildCreate({ origin, username, activityId, note }) {
   };
 }
 
-export function buildAcceptFollow({ origin, username, activityId, follower }) {
+export function buildAcceptFollow({ origin, username, actorUrl, activityId, follower }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
-  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  const actor = resolveActorId(base, username, actorUrl);
   const id = `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`;
   const followerId = requireHttpsUrl(follower, "follower");
   return {
@@ -381,9 +392,9 @@ export async function verifyHttpSignature({ request, bodyBytes, publicKeyPem, no
   return { valid, keyId, actorId: keyId.replace(/#.*$/, "") };
 }
 
-export function buildFollow({ origin, username, activityId, targetActor }) {
+export function buildFollow({ origin, username, actorUrl, activityId, targetActor }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
-  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  const actor = resolveActorId(base, username, actorUrl);
   return {
     "@context": ACTIVITYSTREAMS_CONTEXT,
     id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
@@ -393,9 +404,9 @@ export function buildFollow({ origin, username, activityId, targetActor }) {
   };
 }
 
-export function buildUndo({ origin, username, activityId, originalActivity }) {
+export function buildUndo({ origin, username, actorUrl, activityId, originalActivity }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
-  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  const actor = resolveActorId(base, username, actorUrl);
   if (!originalActivity || originalActivity.actor !== actor || !["Follow", "Like", "Announce"].includes(originalActivity.type)) {
     throw new TypeError("Undo must reference an activity owned by the actor");
   }
@@ -408,9 +419,9 @@ export function buildUndo({ origin, username, activityId, originalActivity }) {
   };
 }
 
-export function buildLike({ origin, username, activityId, objectId }) {
+export function buildLike({ origin, username, actorUrl, activityId, objectId }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
-  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  const actor = resolveActorId(base, username, actorUrl);
   return {
     "@context": ACTIVITYSTREAMS_CONTEXT,
     id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
@@ -420,9 +431,9 @@ export function buildLike({ origin, username, activityId, objectId }) {
   };
 }
 
-export function buildAnnounce({ origin, username, activityId, objectId }) {
+export function buildAnnounce({ origin, username, actorUrl, activityId, objectId }) {
   const base = new URL(requireHttpsUrl(origin, "origin")).origin;
-  const actor = `${base}/@${encodeURIComponent(requiredString(username, "username", 64))}`;
+  const actor = resolveActorId(base, username, actorUrl);
   return {
     "@context": ACTIVITYSTREAMS_CONTEXT,
     id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
