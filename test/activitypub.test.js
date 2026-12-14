@@ -294,3 +294,50 @@ test("Mastodon-compatible hashtag tags are normalized, deduplicated and safely s
   duplicate.object.tag.push({ ...duplicate.object.tag[0], name: "#kenya" });
   assert.throws(() => validateInboundActivity(duplicate));
 });
+
+
+test("protocol builders preserve an explicit immutable same-origin actor URL", () => {
+  const actorUrl = origin + "/ap/actors/member-123";
+  const actor = buildActor({ origin, username: "alice", actorUrl, publicKeyPem: pem });
+  assert.equal(actor.id, actorUrl);
+  assert.equal(actor.inbox, actorUrl + "/inbox");
+  assert.equal(actor.outbox, actorUrl + "/outbox");
+  assert.equal(actor.followers, actorUrl + "/followers");
+  assert.equal(actor.publicKey.id, actorUrl + "#main-key");
+  assert.equal(actor.publicKey.owner, actorUrl);
+
+  const note = buildNote({
+    origin, username: "alice", actorUrl, postId: "stable-post",
+    content: "Stable actor content", published: "2026-12-14T10:00:00Z",
+    canonicalUrl: origin + "/posts/stable-post"
+  });
+  assert.equal(note.attributedTo, actorUrl);
+  assert.deepEqual(note.cc, [actorUrl + "/followers"]);
+  const create = buildCreate({ origin, username: "alice", actorUrl, activityId: "stable-create", note });
+  assert.equal(create.actor, actorUrl);
+  assert.equal(create.object.attributedTo, actorUrl);
+
+  const follow = buildFollow({ origin, username: "alice", actorUrl, activityId: "stable-follow", targetActor: "https://remote.example/users/bob" });
+  assert.equal(follow.actor, actorUrl);
+  const undo = buildUndo({ origin, username: "alice", actorUrl, activityId: "stable-undo", originalActivity: follow });
+  assert.equal(undo.actor, actorUrl);
+  const accept = buildAcceptFollow({ origin, username: "alice", actorUrl, activityId: "stable-accept", follower: "https://remote.example/users/bob" });
+  assert.equal(accept.actor, actorUrl);
+  assert.equal(accept.object.object, actorUrl);
+  assert.equal(buildLike({ origin, username: "alice", actorUrl, activityId: "stable-like", objectId: "https://remote.example/objects/1" }).actor, actorUrl);
+  assert.equal(buildAnnounce({ origin, username: "alice", actorUrl, activityId: "stable-announce", objectId: "https://remote.example/objects/1" }).actor, actorUrl);
+
+  const video = buildExternalVideo({
+    origin, username: "alice", actorUrl, postId: "stable-video",
+    title: "Source video", published: "2026-12-14T10:00:00Z",
+    canonicalUrl: "https://www.youtube.com/watch?v=abcdefghijk"
+  });
+  assert.equal(video.attributedTo, actorUrl);
+});
+
+test("protocol actor URL overrides cannot escape the configured origin or add query/hash identity", () => {
+  const options = { origin, username: "alice", publicKeyPem: pem };
+  assert.throws(() => buildActor({ ...options, actorUrl: "https://remote.example/ap/actors/attacker" }), /configured origin/);
+  assert.throws(() => buildActor({ ...options, actorUrl: origin + "/ap/actors/member-123?alias=1" }), /configured origin/);
+  assert.throws(() => buildActor({ ...options, actorUrl: origin + "/ap/actors/member-123#alias" }), /configured origin/);
+});
