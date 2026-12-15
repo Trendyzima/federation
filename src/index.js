@@ -338,7 +338,7 @@ async function verifyMessageSignature({request,bodyBytes,publicKeyPem,now,tolera
   }
   const digestHeader=request.headers.get("Content-Digest")||"";
   if(requiresDigest) {
-    const digestMatch=/(?:^|,\\s*)sha-256=:([A-Za-z0-9+/=]+):/i.exec(digestHeader);
+    const digestMatch=/(?:^|,\s*)sha-256=:([A-Za-z0-9+/=]+):/i.exec(digestHeader);
     if(!digestMatch)throw new TypeError("Missing or invalid Content-Digest");
     const actualDigest=new Uint8Array(await crypto.subtle.digest("SHA-256",bodyBytes));
     let expectedDigest;
@@ -502,7 +502,7 @@ export async function signHttpMessageRequest({url,method="POST",bodyBytes=new Ui
     if(name==="@target-uri")return `"@target-uri": ${target.href}`;
     return `"content-digest": ${contentDigest}`;
   }).join("\n")+ `\n"@signature-params": ${signatureParams}`;
-  const body=requiredString(privateKeyPem,"private key",16384).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,"");
+  const body=requiredString(privateKeyPem,"private key",16384).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   let binary;try{binary=atob(body)}catch{throw new TypeError("Invalid private key PEM")}
   const der=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
   const keyAlgorithm=algorithm==="ed25519"?{name:"Ed25519"}:{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"};
