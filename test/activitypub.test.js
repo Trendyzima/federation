@@ -345,7 +345,7 @@ test("protocol actor URL overrides cannot escape the configured origin or add qu
 
 test("RFC9421 Ed25519 signs and verifies POST bodies and rejects tampering", async () => {
   const pair=await crypto.subtle.generateKey({name:"Ed25519"},true,["sign","verify"]);
-  const toPem=(bytes,label)=>`-----BEGIN ${label}-----\\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\\n")}\\n-----END ${label}-----`;
+  const toPem=(bytes,label)=>`-----BEGIN ${label}-----\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----`;
   const privateKeyPem=toPem(await crypto.subtle.exportKey("pkcs8",pair.privateKey),"PRIVATE KEY");
   const publicKeyPem=toPem(await crypto.subtle.exportKey("spki",pair.publicKey),"PUBLIC KEY");
   const body=new TextEncoder().encode('{"type":"Create","actor":"https://remote.example/@bob"}');
@@ -361,7 +361,7 @@ test("RFC9421 Ed25519 signs and verifies POST bodies and rejects tampering", asy
 
 test("RFC9421 Ed25519 Authorized Fetch GET does not require Content-Digest", async () => {
   const pair=await crypto.subtle.generateKey({name:"Ed25519"},true,["sign","verify"]);
-  const toPem=(bytes,label)=>`-----BEGIN ${label}-----\\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\\n")}\\n-----END ${label}-----`;
+  const toPem=(bytes,label)=>`-----BEGIN ${label}-----\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\n")}\n-----END ${label}-----`;
   const privateKeyPem=toPem(await crypto.subtle.exportKey("pkcs8",pair.privateKey),"PRIVATE KEY");
   const publicKeyPem=toPem(await crypto.subtle.exportKey("spki",pair.publicKey),"PUBLIC KEY");
   const url="https://mastodon.example/users/alice";
