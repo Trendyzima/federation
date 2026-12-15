@@ -381,7 +381,7 @@ test("RFC9421 parser rejects duplicate covered components, invalid timestamps an
 });
 
 test("profile photo updates preserve stable actor identity while changing the ActivityPub icon",()=>{
- const actorUrl="https://api.testagram.site/ap/actors/member-123";
+ const actorUrl=origin+"/ap/actors/member-123";
  const oldActor=buildActor({origin,username:"alice",actorUrl,displayName:"Alice",publicKeyPem:pem,iconUrl:"https://media.testagram.site/avatar-old.jpg"});
  const newActor=buildActor({origin,username:"alice",actorUrl,displayName:"Alice",publicKeyPem:pem,iconUrl:"https://media.testagram.site/avatar-new.jpg"});
  assert.equal(newActor.id,oldActor.id);
