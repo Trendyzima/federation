@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, requireHttpsUrl, normalizeMastodonMediaAttachment, normalizeMastodonMediaAttachments, normalizeHashtags } from "../src/index.js";
+import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, parseMessageSignatureInput, requireHttpsUrl, normalizeMastodonMediaAttachment, normalizeMastodonMediaAttachments, normalizeHashtags } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
 const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
@@ -202,7 +202,7 @@ test("RFC9421 HTTP Message Signatures verify signed ActivityPub POST and Authori
 
   const getUrl="https://mastodon.example/users/alice?format=activity";
   const getSigned=await signHttpMessageRequest({url:getUrl,method:"GET",bodyBytes:new Uint8Array(),keyId,privateKeyPem});
-  const getRequest=new Request(getUrl,{method:"GET",headers:{"Content-Digest":getSigned.contentDigest,"Signature-Input":getSigned.signatureInput,"Signature":getSigned.signature}});
+  assert.equal(getSigned.contentDigest,undefined);\n  const getRequest=new Request(getUrl,{method:"GET",headers:{"Signature-Input":getSigned.signatureInput,"Signature":getSigned.signature}});
   const getVerified=await verifyHttpSignature({request:getRequest,bodyBytes:new Uint8Array(),publicKeyPem});
   assert.equal(getVerified.valid,true);
 });
@@ -340,4 +340,41 @@ test("protocol actor URL overrides cannot escape the configured origin or add qu
   assert.throws(() => buildActor({ ...options, actorUrl: "https://remote.example/ap/actors/attacker" }), /configured origin/);
   assert.throws(() => buildActor({ ...options, actorUrl: origin + "/ap/actors/member-123?alias=1" }), /configured origin/);
   assert.throws(() => buildActor({ ...options, actorUrl: origin + "/ap/actors/member-123#alias" }), /configured origin/);
+});
+
+
+test("RFC9421 Ed25519 signs and verifies POST bodies and rejects tampering", async () => {
+  const pair=await crypto.subtle.generateKey({name:"Ed25519"},true,["sign","verify"]);
+  const toPem=(bytes,label)=>`-----BEGIN ${label}-----\\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\\n")}\\n-----END ${label}-----`;
+  const privateKeyPem=toPem(await crypto.subtle.exportKey("pkcs8",pair.privateKey),"PRIVATE KEY");
+  const publicKeyPem=toPem(await crypto.subtle.exportKey("spki",pair.publicKey),"PUBLIC KEY");
+  const body=new TextEncoder().encode('{"type":"Create","actor":"https://remote.example/@bob"}');
+  const url="https://mastodon.example/inbox";
+  const keyId=origin+"/@alice#main-key";
+  const signed=await signHttpMessageRequest({url,method:"POST",bodyBytes:body,keyId,privateKeyPem,algorithm:"ed25519"});
+  assert.match(signed.signatureInput,/alg="ed25519"/);
+  const request=new Request(url,{method:"POST",body,headers:{"Content-Digest":signed.contentDigest,"Signature-Input":signed.signatureInput,"Signature":signed.signature}});
+  const verified=await verifyHttpSignature({request,bodyBytes:body,publicKeyPem});
+  assert.equal(verified.valid,true);
+  await assert.rejects(()=>verifyHttpSignature({request,bodyBytes:new TextEncoder().encode("tampered"),publicKeyPem}));
+});
+
+test("RFC9421 Ed25519 Authorized Fetch GET does not require Content-Digest", async () => {
+  const pair=await crypto.subtle.generateKey({name:"Ed25519"},true,["sign","verify"]);
+  const toPem=(bytes,label)=>`-----BEGIN ${label}-----\\n${btoa(String.fromCharCode(...new Uint8Array(bytes))).match(/.{1,64}/g).join("\\n")}\\n-----END ${label}-----`;
+  const privateKeyPem=toPem(await crypto.subtle.exportKey("pkcs8",pair.privateKey),"PRIVATE KEY");
+  const publicKeyPem=toPem(await crypto.subtle.exportKey("spki",pair.publicKey),"PUBLIC KEY");
+  const url="https://mastodon.example/users/alice";
+  const signed=await signHttpMessageRequest({url,method:"GET",keyId:origin+"/@alice#main-key",privateKeyPem,algorithm:"ed25519"});
+  assert.equal(signed.contentDigest,undefined);
+  const request=new Request(url,{method:"GET",headers:{"Signature-Input":signed.signatureInput,"Signature":signed.signature}});
+  const verified=await verifyHttpSignature({request,bodyBytes:new Uint8Array(),publicKeyPem});
+  assert.equal(verified.valid,true);
+});
+
+test("RFC9421 parser rejects duplicate covered components, invalid timestamps and unknown algorithms", () => {
+  const keyId=origin+"/@alice#main-key";
+  assert.throws(()=>parseMessageSignatureInput(`sig1=("@method" "@method");created=1;keyid="${keyId}"`),/Duplicate/);
+  assert.throws(()=>parseMessageSignatureInput(`sig1=("@method");created=0;keyid="${keyId}"`),/created time/);
+  assert.throws(()=>parseMessageSignatureInput(`sig1=("@method");created=1;keyid="${keyId}";alg="sha-1"`),/Unsupported/);
 });
