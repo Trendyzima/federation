@@ -379,3 +379,15 @@ test("RFC9421 parser rejects duplicate covered components, invalid timestamps an
   assert.throws(()=>parseMessageSignatureInput(`sig1=("@method");created=0;keyid="${keyId}"`),/created time/);
   assert.throws(()=>parseMessageSignatureInput(`sig1=("@method");created=1;keyid="${keyId}";alg="sha-1"`),/Unsupported/);
 });
+
+test("profile photo updates preserve stable actor identity while changing the ActivityPub icon",()=>{
+ const actorUrl=origin+"/ap/actors/member-123";
+ const oldActor=buildActor({origin,username:"alice",actorUrl,displayName:"Alice",publicKeyPem:pem,iconUrl:"https://media.testagram.site/avatar-old.jpg"});
+ const newActor=buildActor({origin,username:"alice",actorUrl,displayName:"Alice",publicKeyPem:pem,iconUrl:"https://media.testagram.site/avatar-new.jpg"});
+ assert.equal(newActor.id,oldActor.id);
+ assert.equal(newActor.inbox,oldActor.inbox);
+ assert.equal(newActor.publicKey.id,oldActor.publicKey.id);
+ assert.equal(oldActor.icon.url,"https://media.testagram.site/avatar-old.jpg");
+ assert.equal(newActor.icon.url,"https://media.testagram.site/avatar-new.jpg");
+ assert.throws(()=>buildActor({origin,username:"alice",actorUrl,publicKeyPem:pem,iconUrl:"http://media.testagram.site/avatar.jpg"}),/Unsafe profile photo URL/);
+});
