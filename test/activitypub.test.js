@@ -202,7 +202,8 @@ test("RFC9421 HTTP Message Signatures verify signed ActivityPub POST and Authori
 
   const getUrl="https://mastodon.example/users/alice?format=activity";
   const getSigned=await signHttpMessageRequest({url:getUrl,method:"GET",bodyBytes:new Uint8Array(),keyId,privateKeyPem});
-  assert.equal(getSigned.contentDigest,undefined);\n  const getRequest=new Request(getUrl,{method:"GET",headers:{"Signature-Input":getSigned.signatureInput,"Signature":getSigned.signature}});
+  assert.equal(getSigned.contentDigest,undefined);
+  const getRequest=new Request(getUrl,{method:"GET",headers:{"Signature-Input":getSigned.signatureInput,"Signature":getSigned.signature}});
   const getVerified=await verifyHttpSignature({request:getRequest,bodyBytes:new Uint8Array(),publicKeyPem});
   assert.equal(getVerified.valid,true);
 });
