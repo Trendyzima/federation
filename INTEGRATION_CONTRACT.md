@@ -77,7 +77,9 @@ Until those runtime checks pass, federation remains disabled in production.
 - Verify both draft-cavage HTTP Signatures and RFC9421 HTTP Message Signatures.
 - Use legacy signatures first for broad Fediverse compatibility; retry RFC9421 on HTTP 400/401 for Mastodon 4.7+ compatibility.
 - Authorized Fetch GETs must be signed, with RFC9421 fallback when a remote instance rejects the legacy form.
-- Legacy POST requests include the signed SHA-256 `Digest`; RFC9421 requests include a signed RFC9530 `Content-Digest`.
+- Legacy POST requests include the signed SHA-256 `Digest`; RFC9421 POST requests include a signed RFC9530 `Content-Digest`.
+- RFC9421 verification and signing support `rsa-v1_5-sha256` and `ed25519`; the runtime must publish the matching public-key type and select the algorithm recorded by the signature. Key rotation and revoked-key policy remain runtime responsibilities.
+- Authorized Fetch GET signatures do not require a synthetic empty-body `Content-Digest`. If a GET signature explicitly covers `content-digest`, the header must be present and verified. POST signatures must cover and verify `Content-Digest`.
 
 ## Update and edit interoperability
 
