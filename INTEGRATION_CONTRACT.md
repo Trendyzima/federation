@@ -131,3 +131,10 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - The serialized ActivityStreams Video uses the canonical HTTPS YouTube watch URL and the stable Testagram actor attribution. It must not include copied media bytes, a substitute `contentUrl`, a Worker proxy URL, or a claim that Testagram hosts the binary.
 - Private, unlisted, deleted, failed-processing, blocked, moderated or otherwise restricted videos must never be emitted in public Activities. Visibility downgrades and account deletion remain enforced by the authoritative runtime.
 - This package must not fetch, proxy, cache, download, transform or re-host YouTube media. Remote video references remain attributed to their originating actor/provider.
+
+## Canonical profile avatar contract
+
+- `blogger-and-GitHub-` is the sole owner of profile-photo selection, member-owned Blogger verification, D1 persistence, fallback resolution and cache invalidation.
+- The canonical display field is `avatar_url`; protocol code consumes it as current presentation metadata and must never maintain a separate member avatar store.
+- A profile edit preserves immutable actor identity and signing keys while updating the actor document `icon`. The authoritative runtime should deliver an ActivityStreams actor `Update` to accepted followers after a successful photo change.
+- Remote avatar references are not automatically downloaded or copied into a member's Blogger library. Profile-photo URLs must be HTTPS and obey the existing privacy and moderation boundaries.
