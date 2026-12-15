@@ -56,3 +56,11 @@ For a reply Note, `inReplyTo` MUST identify the immediate parent ActivityPub obj
 Testagram interoperates with existing Mastodon instances through ActivityPub. Members can discover and follow remote Mastodon handles; accepted remote public Create and Update activities are imported into the member's followed feed. Testagram posts explicitly shared by a member are exported as ActivityPub Create, Update and Delete activities to accepted followers on Mastodon and other compatible instances.
 
 Mastodon Document attachments may represent image, video or audio media. Attachments are metadata-only at protocol level, bounded, MIME/type checked and HTTPS validated. The production runtime never automatically fetches remote media for feed rendering. Member-initiated imports require public visibility, rights confirmation and verified upload into the importing member's own Blogger blog. Private/followers-only content is never copied into public Blogger storage or exported as public activity.
+
+## Canonical profile-photo synchronization
+
+- The authoritative Testagram Worker owns avatar selection, Blogger ownership verification, persistence and fallback resolution. The protocol package never uploads or hosts member profile photos.
+- The Worker resolves the current member image from `member_profile_branding.avatar_url`, falling back to the Google identity image only when no custom photo is selected.
+- Every actor-document response serializes that current URL as the ActivityStreams `icon` Image. A photo edit must not change the actor ID, inbox/outbox/followers/following URLs, public-key owner or key history.
+- The Worker should send an ActivityStreams `Update` containing the refreshed actor document to accepted followers after a successful profile-photo edit. Actor documents and discovery caches must not indefinitely retain the previous icon.
+- Avatar URLs are presentation metadata only. They do not affect actor identity, authorization, ranking or visibility. Only HTTPS image URLs from the authoritative runtime are accepted.
