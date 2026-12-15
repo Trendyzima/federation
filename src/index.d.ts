@@ -21,7 +21,7 @@ export function buildAcceptFollow(input: {
 }): Record<string, unknown>;
 export function validateInboundActivity(value: unknown, options?: { maxContentLength?: number }): Record<string, any>;
 export function parseSignatureHeader(header: string): Record<string, string>;
-export function parseMessageSignatureInput(header: string): { components:string[]; created:number; keyid:string; algorithm:string; signatureParams:string };
+export function parseMessageSignatureInput(header: string): { components:string[]; created:number; keyid:string; algorithm:"rsa-v1_5-sha256"|"ed25519"; signatureParams:string };
 export function getSignatureKeyId(request: Request): string;
 export function verifyHttpSignature(input: {
   request: Request; bodyBytes: ArrayBuffer | Uint8Array; publicKeyPem: string;
@@ -32,7 +32,7 @@ export function buildFollow(input: { origin: string; username: string; actorUrl?
 export function buildUndo(input: { origin: string; username: string; actorUrl?: string; activityId: string; originalActivity: Record<string, any> }): Record<string, unknown>;
 export function buildLike(input: { origin: string; username: string; actorUrl?: string; activityId: string; objectId: string }): Record<string, unknown>;
 export function buildAnnounce(input: { origin: string; username: string; actorUrl?: string; activityId: string; objectId: string }): Record<string, unknown>;
-export function signHttpMessageRequest(input: { url:string; method?:string; bodyBytes?:ArrayBuffer|Uint8Array; keyId:string; privateKeyPem:string; now?:number }): Promise<{contentDigest:string;signatureInput:string;signature:string}>;
+export function signHttpMessageRequest(input: { url:string; method?:string; bodyBytes?:ArrayBuffer|Uint8Array; keyId:string; privateKeyPem:string; now?:number; algorithm?:"rsa-v1_5-sha256"|"ed25519" }): Promise<{contentDigest?:string;signatureInput:string;signature:string}>;
 export function signHttpRequest(input: {
   url: string; method?: string; bodyBytes?: ArrayBuffer | Uint8Array; keyId: string;
   privateKeyPem: string; now?: number;
