@@ -389,5 +389,5 @@ test("profile photo updates preserve stable actor identity while changing the Ac
  assert.equal(newActor.publicKey.id,oldActor.publicKey.id);
  assert.equal(oldActor.icon.url,"https://media.testagram.site/avatar-old.jpg");
  assert.equal(newActor.icon.url,"https://media.testagram.site/avatar-new.jpg");
- assert.throws(()=>buildActor({origin,username:"alice",actorUrl,publicKeyPem:pem,iconUrl:"http://media.testagram.site/avatar.jpg"}),/HTTPS/);
+ assert.throws(()=>buildActor({origin,username:"alice",actorUrl,publicKeyPem:pem,iconUrl:"http://media.testagram.site/avatar.jpg"}),/Unsafe profile photo URL/);
 });
