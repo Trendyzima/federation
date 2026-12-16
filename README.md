@@ -1,23 +1,26 @@
 # Testagram Federation
 
-> **Repository tag: `TESTAGRAM-FEDERATION`** — reusable ActivityPub protocol primitives, serialization, parsing, signature helpers, fixtures and conformance tests. Main owns all production identity, authorization, routes, persistence, inbox/outbox and delivery execution.
+> **Repository tag: `TESTAGRAM-FEDERATION`** — ActivityPub protocol primitives, serialization, parsing and conformance tests only. Production identity, persistence, inbox/outbox routes and delivery remain in `Trendyzima/blogger-and-GitHub-`.
 
-## Owner-approved six-repository integration scope
 
-The six repositories form one Testagram product through versioned contracts. They are not six competing production runtimes.
+## Canonical six-repository Testagram scope
 
-1. **[Trendyzima/blogger-and-GitHub-](https://github.com/Trendyzima/blogger-and-GitHub-) — `TESTAGRAM-MAIN`**: sole production frontend, Cloudflare Worker/D1, identity, authorization, social records, Blogger publishing orchestration, media ownership, feeds and release authority.
-2. **[Trendyzima/testagram-flutter-client-](https://github.com/Trendyzima/testagram-flutter-client-) — `TESTAGRAM-FLUTTER`**: native Android/mobile UI, local media selection and playback; consumes Main APIs only.
-3. **[Trendyzima/testagram-api](https://github.com/Trendyzima/testagram-api) — `TESTAGRAM-API-CONTRACTS`**: OpenAPI, schemas, SDKs, compatibility rules and immutable source pins; no runtime gateway.
-4. **[Trendyzima/actions-rank](https://github.com/Trendyzima/actions-rank) — `TESTAGRAM-ACTIONS-RANK`**: cross-repository GitHub Actions, contract validation and regression orchestration only.
-5. **[Trendyzima/federation](https://github.com/Trendyzima/federation) — `TESTAGRAM-FEDERATION`**: ActivityPub protocol library and conformance tests; no production service.
-6. **[Trendyzima/cdn-](https://github.com/Trendyzima/cdn-) — `TESTAGRAM-CDN-COMPAT`**: non-deployed Blogger-origin delivery compatibility fixtures; no durable media store or required byte-proxy runtime.
+The owner-directed integration set is exactly:
 
-## Canonical media ownership
+1. **[Trendyzima/blogger-and-GitHub-](https://github.com/Trendyzima/blogger-and-GitHub-) — `TESTAGRAM-MAIN`:** sole production application, Worker/D1, member identity, authorization, Blogger publishing, media ownership and deployment authority.
+2. **[Trendyzima/testagram-flutter-client-](https://github.com/Trendyzima/testagram-flutter-client-) — `TESTAGRAM-FLUTTER`:** native client and playback; consumes Main's public API only.
+3. **[Trendyzima/testagram-api](https://github.com/Trendyzima/testagram-api) — `TESTAGRAM-API-CONTRACTS`:** versioned schemas, OpenAPI and SDK compatibility; no runtime.
+4. **[Trendyzima/actions-rank](https://github.com/Trendyzima/actions-rank) — `TESTAGRAM-ACTIONS-RANK`:** immutable pins and CI only.
+5. **[Trendyzima/federation](https://github.com/Trendyzima/federation) — `TESTAGRAM-FEDERATION`:** this ActivityPub protocol package only.
+6. **[Trendyzima/cdn-](https://github.com/Trendyzima/cdn-) — `TESTAGRAM-CDN-COMPAT`:** Blogger-origin compatibility fixtures only; not a deployed media service.
 
-Each member publishes through their own connected, authorized Blogger blog. Blogger is the canonical binary host for supported public Testagram photos and videos. Main owns the upload preparation, ownership checks, Blogger reconciliation, verification, attachment, feed synchronization and revocation lifecycle. D1 stores verified metadata and references only, never media bytes. Federation may export verified public Blogger references and attribution, preserving ActivityPub audience addressing; it never copies or re-hosts media bytes. YouTube is not a required upload, storage or playback dependency.
+This repository is not a separate API, VPS service, member database, identity provider or production federation runtime. Main alone owns production domains, Worker/D1, identity, authorization, inbox/outbox routes, persistence, moderation and delivery execution. Actions Rank never becomes a second runtime. API is a contract control plane. CDN is compatibility-only.
 
-Before every repository operation, verify the exact owner/name, default branch and current commit. Before merging, inspect the complete diff and current-base CI. Never infer production deployment from CI success. Do not rotate or replace existing production secrets as part of routine repository work.
+Blogger remains each member's canonical public media host. Federation may serialize verified public Blogger media references and attribution, but it never fetches, copies, transforms, caches or re-hosts media binaries. Private, encrypted, followers-only and private-community media must not be exported as public Blogger URLs.
+
+Before repository operations, verify the exact owner/name, default branch and commit. Inspect complete diffs and current-base CI before merging. Never infer production deployment from CI success or modify production secrets from this repository.
+
+A reusable, Cloudflare-Workers-compatible ActivityPub protocol package for Testagram.
 
 ## Ownership boundary
 
@@ -47,9 +50,7 @@ No production secrets are stored here. No scheduled workflow publishes content.
 
 ## External video objects
 
-The protocol library can represent a member-authorized external YouTube video as an ActivityStreams `Video` object whose URL is a canonical YouTube watch link. It preserves Testagram actor attribution and source identity, and deliberately does not emit a copied `contentUrl`, media bytes, or a substitute playback endpoint. The production runtime remains responsible for OAuth consent, visibility checks, member controls, API-data retention, moderation, and feed indexing. This helper is protocol serialization only.
+The protocol library can serialize an explicitly authorized external video reference as an ActivityStreams `Video` object. A legacy YouTube watch link may remain an external reference only; it is not a Testagram upload destination, canonical storage host, native player or fallback. It preserves Testagram actor attribution and source identity, and deliberately does not emit a copied `contentUrl`, media bytes, or a substitute playback endpoint. The production runtime remains responsible for OAuth consent, visibility checks, member controls, API-data retention, moderation, and feed indexing. This helper is protocol serialization only.
 
 
-## Owner-approved six-repository scope expansion
-
-The historical three-repository allowlist above is superseded by the project owner's explicit six-repository instruction. See [docs/SIX_REPOSITORY_INTEGRATION.md](docs/SIX_REPOSITORY_INTEGRATION.md). Federation remains a protocol package only; Main owns all runtime identity, authorization, persistence, delivery and Blogger media references.
+See [docs/SIX_REPOSITORY_INTEGRATION.md](docs/SIX_REPOSITORY_INTEGRATION.md) for the complete cross-repository media contract.
