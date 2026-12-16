@@ -73,6 +73,21 @@ test("followers-only Note does not use Public addressing", () => {
   assert.deepEqual(note.cc, []);
 });
 
+test("followers-only media remains follower-addressed and never becomes a public attachment", () => {
+  const note = buildNote({
+    origin, username: "alice", postId: "followers-media-1", content: "Private to followers",
+    published: "2026-12-16T08:00:00Z",
+    canonicalUrl: origin + "/posts/followers-media-1",
+    followersOnly: true,
+    attachments: [{ type: "image", url: "https://media.example/followers-only.jpg", mime_type: "image/jpeg" }]
+  });
+  assert.deepEqual(note.to, [origin + "/@alice/followers"]);
+  assert.deepEqual(note.cc, []);
+  assert.equal(note.attachment.length, 1);
+  assert.equal(note.attachment[0].url, "https://media.example/followers-only.jpg");
+  assert.equal(note.to.includes(ACTIVITYSTREAMS_PUBLIC), false);
+});
+
 test("Create actor and Note attribution must agree", () => {
   const note = makeNote("post-3");
   const create = buildCreate({ origin, username: "alice", activityId: "activity-1", note });
