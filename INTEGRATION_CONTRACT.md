@@ -16,6 +16,15 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 | ActivityPub serialization, parsing and protocol conformance | `federation` |
 | Scheduled repository checks and organic editorial orchestration | `actions-rank` |
 
+## Six-repository integration boundary
+
+- `blogger-and-GitHub-` is the sole product/runtime, identity, authorization, publishing, media-lifecycle and production delivery authority.
+- `testagram-flutter-client-` is the native client and playback consumer; it uses Main's public API only.
+- `testagram-api` owns versioned schemas/OpenAPI/SDK compatibility, not a runtime.
+- `actions-rank` owns immutable pins and cross-repository CI only.
+- `federation` owns ActivityPub protocol primitives and conformance tests only.
+- `cdn-` is Blogger-origin compatibility tooling only, not a deployed media origin, byte proxy or storage service.
+
 ## Permanent identity and privacy contract
 
 - The main Testagram runtime is the sole owner of the permanent Testagram user ID and account lifecycle.
@@ -110,7 +119,7 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 
 - Mastodon REST image, video, gifv and audio attachment metadata can be normalized to ActivityPub Image or Document objects without fetching binaries.
 - Inbound ActivityPub Create and Update Notes validate bounded attachment counts, HTTPS URLs, media MIME types and attachment names.
-- Public outbound Notes may include bounded HTTPS media references. The production runtime may export owner-verified Blogger-hosted image/media references and verified public YouTube watch references for videos uploaded to that member's own connected channel. Unverified, private, unlisted, deleted, blocked or non-embeddable YouTube videos are excluded.
+- Public outbound Notes may include bounded HTTPS media references. The production runtime may export owner-verified public Blogger-hosted image/video references. Legacy, explicitly member-authorized external video links may be serialized as references only; they are not Testagram uploads or canonical media. Unverified, private, unlisted, deleted, blocked or non-embeddable YouTube videos are excluded.
 - Remote Mastodon media remains a source-attributed remote reference until the member explicitly confirms redistribution rights and the authoritative runtime verifies a copy on that member's Blogger blog.
 - Mastodon imports and exports use ActivityPub actor discovery, follows, signed Create/Update/Delete activities and the durable Testagram delivery queue. This protocol package does not become a separate runtime or store media bytes.
 
@@ -124,13 +133,12 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - Hashtag follows, mutes, discovery ranking and topic persistence remain owned by the authoritative Testagram Worker; the protocol package does not create a second social graph.
 
 
-## Member-owned YouTube video references (2026-12-15)
+## External video references — legacy metadata only
 
-- Device videos uploaded from Testagram are created on the authenticated member's own connected YouTube channel. The production Worker owns OAuth consent, channel binding, resumable upload sessions, encrypted session capabilities, upload retries, processing verification, privacy checks and feed registration. This protocol package owns none of those credentials, jobs, routes or provider operations.
-- The runtime may pass a YouTube video to the protocol serializer only after YouTube confirms that the video belongs to the same member-authorized channel, processing has succeeded, the video is public and embeddable, and the owning Testagram post/account remains eligible for public federation.
-- The serialized ActivityStreams Video uses the canonical HTTPS YouTube watch URL and the stable Testagram actor attribution. It must not include copied media bytes, a substitute `contentUrl`, a Worker proxy URL, or a claim that Testagram hosts the binary.
-- Private, unlisted, deleted, failed-processing, blocked, moderated or otherwise restricted videos must never be emitted in public Activities. Visibility downgrades and account deletion remain enforced by the authoritative runtime.
-- This package must not fetch, proxy, cache, download, transform or re-host YouTube media. Remote video references remain attributed to their originating actor/provider.
+- Testagram-authored video binaries are stored in the member's own connected Blogger blog after the member completes Blogger's native editor upload and Main verifies the exact post/player reference.
+- Testagram-authored YouTube upload sessions are retired. This protocol package must not request YouTube upload scopes, create upload jobs, or represent YouTube as a media destination.
+- A pre-existing, explicitly member-authorized external video URL may be serialized as an ActivityStreams `Video` reference with stable Testagram actor attribution. It must not include copied bytes, a substitute `contentUrl`, a Worker/CDN proxy URL, or a claim that Testagram hosts the binary.
+- This package must not fetch, proxy, cache, download, transform or re-host external video media. External references remain attributed to their originating actor/provider and are never a fallback for missing Blogger media.
 
 ## Canonical profile avatar contract
 
