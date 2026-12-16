@@ -54,3 +54,8 @@ No production secrets are stored here. No scheduled workflow publishes content.
 ## External video objects
 
 The protocol library can represent a member-authorized external YouTube video as an ActivityStreams `Video` object whose URL is a canonical YouTube watch link. It preserves Testagram actor attribution and source identity, and deliberately does not emit a copied `contentUrl`, media bytes, or a substitute playback endpoint. The production runtime remains responsible for OAuth consent, visibility checks, member controls, API-data retention, moderation, and feed indexing. This helper is protocol serialization only.
+
+
+## Owner-approved six-repository scope expansion
+
+The historical three-repository allowlist above is superseded by the project owner's explicit six-repository instruction. See [docs/SIX_REPOSITORY_INTEGRATION.md](docs/SIX_REPOSITORY_INTEGRATION.md). Federation remains a protocol package only; Main owns all runtime identity, authorization, persistence, delivery and Blogger media references.
