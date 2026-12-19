@@ -9,3 +9,8 @@ Federation accepts only Main-authorized, explicitly public and verified Blogger 
 Private messages, private communities, followers-only media, blocked/deleted/moderated content and encrypted-only media are never federated. Main performs all visibility, ownership, consent, moderation and deletion checks before calling this package.
 
 The former three-repository allowlist is expanded by explicit owner instruction to six repositories: Main, Flutter, API contracts, Actions Rank, Federation and CDN compatibility tooling. This does not change Federation's protocol-only role.
+
+
+## Blogger onboarding boundary
+
+Federation does not participate in Testagram or Google account creation, Blogger OAuth consent, inbox notifications, blog discovery or synchronization. Main remains the sole identity and authorization authority. Federation receives only Main-authorized public protocol objects and must never request or store Google/Blogger credentials.
