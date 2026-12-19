@@ -96,6 +96,7 @@ export function buildNote({ origin, username, actorUrl, postId, content, publish
   const id = requiredString(postId, "postId", 128);
   const actor = resolveActorId(base, handle, actorUrl);
   const body = requiredString(content, "content", 20000);
+  if (followersOnly) throw new TypeError("Only explicitly public content can be federated");
   const date = new Date(published);
   if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid published timestamp");
   return {
@@ -150,6 +151,9 @@ export function buildCreate({ origin, username, actorUrl, activityId, note }) {
   const actor = resolveActorId(base, handle, actorUrl);
   if (!note || note.type !== "Note" || note.attributedTo !== actor || typeof note.id !== "string") {
     throw new TypeError("Create object must be a Note attributed to its actor");
+  }
+  if (!Array.isArray(note.to) || !note.to.includes(ACTIVITYSTREAMS_PUBLIC)) {
+    throw new TypeError("Create must contain an explicitly public Note");
   }
   return {
     "@context": ACTIVITYSTREAMS_CONTEXT,
