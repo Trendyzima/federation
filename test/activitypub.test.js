@@ -63,29 +63,22 @@ test("public Note is explicitly addressed to ActivityStreams Public", () => {
   assert.equal(note.url, "https://www.testagram.site/posts/post-1");
 });
 
-test("followers-only Note does not use Public addressing", () => {
-  const note = buildNote({
+test("followers-only Notes are rejected instead of being exported to remote servers", () => {
+  assert.throws(() => buildNote({
     origin, username: "alice", postId: "post-2", content: "Followers",
     published: "2026-12-06T08:00:00Z",
     canonicalUrl: "https://www.testagram.site/posts/post-2", followersOnly: true
-  });
-  assert.deepEqual(note.to, [origin + "/@alice/followers"]);
-  assert.deepEqual(note.cc, []);
+  }), /Only explicitly public content can be federated/);
 });
 
-test("followers-only media remains follower-addressed and never becomes a public attachment", () => {
-  const note = buildNote({
+test("followers-only media is rejected even when its source URL is valid HTTPS", () => {
+  assert.throws(() => buildNote({
     origin, username: "alice", postId: "followers-media-1", content: "Private to followers",
     published: "2026-12-16T08:00:00Z",
     canonicalUrl: origin + "/posts/followers-media-1",
     followersOnly: true,
     attachments: [{ type: "image", url: "https://media.example/followers-only.jpg", mime_type: "image/jpeg" }]
-  });
-  assert.deepEqual(note.to, [origin + "/@alice/followers"]);
-  assert.deepEqual(note.cc, []);
-  assert.equal(note.attachment.length, 1);
-  assert.equal(note.attachment[0].url, "https://media.example/followers-only.jpg");
-  assert.equal(note.to.includes(ACTIVITYSTREAMS_PUBLIC), false);
+  }), /Only explicitly public content can be federated/);
 });
 
 test("Create actor and Note attribution must agree", () => {
@@ -94,6 +87,14 @@ test("Create actor and Note attribution must agree", () => {
   assert.equal(create.actor, note.attributedTo);
   assert.equal(validateInboundActivity(create).type, "Create");
   assert.throws(() => buildCreate({ origin, username: "bob", activityId: "activity-2", note }));
+});
+
+test("Create rejects a Note addressed only to followers", () => {
+  const note = makeNote("private-create-1");
+  note.to = [origin + "/@alice/followers"];
+  note.cc = [];
+  assert.throws(() => buildCreate({ origin, username: "alice", activityId: "private-create-1", note }),
+    /Create must contain an explicitly public Note/);
 });
 
 test("inbound Note attribution mismatch is rejected", () => {
