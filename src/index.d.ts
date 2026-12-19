@@ -16,6 +16,9 @@ export function buildExternalVideo(input: {
 export function buildCreate(input: {
   origin: string; username: string; actorUrl?: string; activityId: string; note: Record<string, any>;
 }): Record<string, unknown>;
+export function buildUpdate(input: {
+  origin: string; username: string; actorUrl?: string; activityId: string; object: Record<string, any>;
+}): Record<string, unknown>;
 export function buildAcceptFollow(input: {
   origin: string; username: string; actorUrl?: string; activityId: string; follower: string;
 }): Record<string, unknown>;

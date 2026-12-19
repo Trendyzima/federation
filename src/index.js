@@ -96,6 +96,7 @@ export function buildNote({ origin, username, actorUrl, postId, content, publish
   const id = requiredString(postId, "postId", 128);
   const actor = resolveActorId(base, handle, actorUrl);
   const body = requiredString(content, "content", 20000);
+  if (followersOnly) throw new TypeError("Only explicitly public content can be federated");
   const date = new Date(published);
   if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid published timestamp");
   return {
@@ -151,7 +152,11 @@ export function buildCreate({ origin, username, actorUrl, activityId, note }) {
   if (!note || note.type !== "Note" || note.attributedTo !== actor || typeof note.id !== "string") {
     throw new TypeError("Create object must be a Note attributed to its actor");
   }
-  return {
+  const recipients = [...(Array.isArray(note.to) ? note.to : []), ...(Array.isArray(note.cc) ? note.cc : [])];
+  if (!recipients.includes(ACTIVITYSTREAMS_PUBLIC)) {
+    throw new TypeError("Create must contain an explicitly public Note");
+  }
+  const activity = {
     "@context": ACTIVITYSTREAMS_CONTEXT,
     id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
     type: "Create",
@@ -161,6 +166,46 @@ export function buildCreate({ origin, username, actorUrl, activityId, note }) {
     cc: [...(note.cc || [])],
     object: note
   };
+  validateInboundActivity(activity);
+  return activity;
+}
+
+export function buildUpdate({ origin, username, actorUrl, activityId, object }) {
+  const base = new URL(requireHttpsUrl(origin, "origin")).origin;
+  const actor = resolveActorId(base, username, actorUrl);
+  if (!object || typeof object !== "object" || Array.isArray(object)) {
+    throw new TypeError("Update must contain an actor-owned object");
+  }
+  let to, cc;
+  if (["Person", "Service", "Application", "Organization"].includes(object.type)) {
+    if (requireHttpsUrl(object.id, "Update actor id") !== actor) {
+      throw new TypeError("Actor Update must update the signing actor");
+    }
+    to = [ACTIVITYSTREAMS_PUBLIC];
+    cc = [`${actor}/followers`];
+  } else if (object.type === "Note") {
+    if (requireHttpsUrl(object.attributedTo, "Note attribution") !== actor) {
+      throw new TypeError("Note Update must be attributed to the signing actor");
+    }
+    to = Array.isArray(object.to) ? [...object.to] : [];
+    cc = Array.isArray(object.cc) ? [...object.cc] : [];
+    if (![...to, ...cc].includes(ACTIVITYSTREAMS_PUBLIC)) {
+      throw new TypeError("Only explicitly public Notes can be updated through federation");
+    }
+  } else {
+    throw new TypeError("Unsupported Update object type");
+  }
+  const activity = {
+    "@context": ACTIVITYSTREAMS_CONTEXT,
+    id: `${base}/ap/activities/${encodeURIComponent(requiredString(activityId, "activityId", 128))}`,
+    type: "Update",
+    actor,
+    to,
+    cc,
+    object
+  };
+  validateInboundActivity(activity);
+  return activity;
 }
 
 export function buildAcceptFollow({ origin, username, actorUrl, activityId, follower }) {
