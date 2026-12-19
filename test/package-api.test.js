@@ -19,6 +19,7 @@ const expectedExports = [
   "verifyHttpSignature",
   "buildFollow",
   "buildUndo",
+  "buildUpdate",
   "buildLike",
   "normalizeMastodonMediaAttachment",
   "normalizeMastodonMediaAttachments",
