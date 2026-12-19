@@ -163,6 +163,26 @@ test("Accept and Reject responses must refer to a Follow by the signed actor", (
 });
 
 
+test("outbound Update builder preserves actor identity and public Note attribution", () => {
+  const actor = buildActor({ origin, username: "alice", publicKeyPem: pem });
+  const actorUpdate = buildUpdate({ origin, username: "alice", activityId: "update-actor-1",
+    object: { ...actor, name: "Alice Updated" } });
+  assert.equal(actorUpdate.type, "Update");
+  assert.equal(actorUpdate.actor, actor.id);
+  assert.equal(actorUpdate.object.id, actor.id);
+  assert.deepEqual(actorUpdate.to, [ACTIVITYSTREAMS_PUBLIC]);
+
+  const note = makeNote("update-outbound-1");
+  const noteUpdate = buildUpdate({ origin, username: "alice", activityId: "update-note-1",
+    object: { ...note, content: "Edited public post" } });
+  assert.equal(noteUpdate.object.id, note.id);
+  assert.equal(noteUpdate.object.content, "Edited public post");
+  assert.throws(() => buildUpdate({ origin, username: "bob", activityId: "update-actor-2",
+    object: { ...actor, name: "Attempted takeover" } }), /Actor Update must update the signing actor/);
+  assert.throws(() => buildUpdate({ origin, username: "alice", activityId: "update-note-2",
+    object: { ...note, to: [origin + "/@alice/followers"], cc: [] } }), /Only explicitly public Notes/);
+});
+
 test("Update accepts a signed actor profile update with actor-owned keys", () => {
   const actor = buildActor({ origin, username: "alice", publicKeyPem: pem });
   const update = { id: origin + "/ap/activities/update-1", type: "Update", actor: actor.id,
