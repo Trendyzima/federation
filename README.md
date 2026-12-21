@@ -3,18 +3,18 @@
 > **Repository tag: `TESTAGRAM-FEDERATION`** — ActivityPub protocol primitives, serialization, parsing and conformance tests only. Production identity, persistence, inbox/outbox routes and delivery remain in `Trendyzima/blogger-and-GitHub-`.
 
 
-## Canonical six-repository Testagram scope
+## Canonical eight-repository Testagram scope
 
-The owner-directed integration set is exactly:
+The owner-directed integration set is exactly eight repositories:
 
 1. **[Trendyzima/blogger-and-GitHub-](https://github.com/Trendyzima/blogger-and-GitHub-) — `TESTAGRAM-MAIN`:** sole production application, Worker/D1, member identity, authorization, Blogger publishing, media ownership and deployment authority.
 2. **[Trendyzima/testagram-flutter-client-](https://github.com/Trendyzima/testagram-flutter-client-) — `TESTAGRAM-FLUTTER`:** native client and playback; consumes Main's public API only.
 3. **[Trendyzima/testagram-api](https://github.com/Trendyzima/testagram-api) — `TESTAGRAM-API-CONTRACTS`:** versioned schemas, OpenAPI and SDK compatibility; no runtime.
 4. **[Trendyzima/actions-rank](https://github.com/Trendyzima/actions-rank) — `TESTAGRAM-ACTIONS-RANK`:** immutable pins and CI only.
 5. **[Trendyzima/federation](https://github.com/Trendyzima/federation) — `TESTAGRAM-FEDERATION`:** this ActivityPub protocol package only.
-6. **[Trendyzima/cdn-](https://github.com/Trendyzima/cdn-) — `TESTAGRAM-CDN-COMPAT`:** Blogger-origin compatibility fixtures only; not a deployed media service.
+6. **[Trendyzima/cdn-](https://github.com/Trendyzima/cdn-) — `TESTAGRAM-CDN-COMPAT`:** Blogger-origin compatibility fixtures only; not a deployed media service.\n7. **[Trendyzima/the-algorithm](https://github.com/Trendyzima/the-algorithm) — `TESTAGRAM-ALGORITHM`:** ranking research and offline deterministic evaluation; no standalone runtime.\n8. **[Trendyzima/communitynotes](https://github.com/Trendyzima/communitynotes) — `TESTAGRAM-COMMUNITY-NOTES`:** notes/rating/scoring research; Main owns product records and authorization.
 
-This repository is not a separate API, VPS service, member database, identity provider or production federation runtime. Main alone owns production domains, Worker/D1, identity, authorization, inbox/outbox routes, persistence, moderation and delivery execution. Actions Rank never becomes a second runtime. API is a contract control plane. CDN is compatibility-only.
+`Trendyzima/Testagram-backend-` and `Trendyzima/Testagram-data-centre-` are excluded from the eight-repository product architecture. This repository is not a separate API, VPS service, member database, identity provider or production federation runtime. Main alone owns production domains, Worker/D1, identity, authorization, inbox/outbox routes, persistence, moderation and delivery execution. Actions Rank never becomes a second runtime. API is a contract control plane. CDN is compatibility-only.
 
 Blogger remains each member's canonical public media host. Federation may serialize verified public Blogger media references and attribution, but it never fetches, copies, transforms, caches or re-hosts media binaries. Private, encrypted, followers-only and private-community media must not be exported as public Blogger URLs.
 
