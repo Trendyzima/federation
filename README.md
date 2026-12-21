@@ -51,7 +51,7 @@ Prove duplicate-safe discovery; Main-side ownership and visibility enforcement; 
 > **Repository tag: `TESTAGRAM-FEDERATION`** — ActivityPub protocol primitives, serialization, parsing and conformance tests only. Production identity, persistence, inbox/outbox routes and delivery remain in `Trendyzima/blogger-and-GitHub-`.
 
 
-## Canonical six-repository Testagram scope
+## Historical six-repository baseline (superseded by the nine-repository architecture)
 
 The owner-directed integration set is exactly:
 
