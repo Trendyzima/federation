@@ -1,5 +1,12 @@
 # TESTAGRAM-FEDERATION — protocol primitives
 
+## Purpose in the Testagram ecosystem
+
+The protocol library and conformance suite for ActivityPub, WebFinger, actor/object serialization, inbox/outbox protocol behavior and federation interoperability. Main uses these primitives to provide Testagram's federated experience.
+
+**Boundary:** It is not a separately deployed social network or identity provider. Main owns actor identity, authorization, durable federation state and public execution.
+
+
 ## Testagram's current nine-repository architecture (owner-approved)
 
 This current contract supersedes older README references to six, seven or eight repositories and any conflicting historical deployment topology.
