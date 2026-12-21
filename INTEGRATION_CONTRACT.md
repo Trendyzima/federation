@@ -16,7 +16,7 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 | ActivityPub serialization, parsing and protocol conformance | `federation` |
 | Scheduled repository checks and organic editorial orchestration | `actions-rank` |
 
-## Six-repository integration boundary
+## Eight-repository integration boundary
 
 - `blogger-and-GitHub-` is the sole product/runtime, identity, authorization, publishing, media-lifecycle and production delivery authority.
 - `testagram-flutter-client-` is the native client and playback consumer; it uses Main's public API only.
@@ -24,6 +24,10 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 - `actions-rank` owns immutable pins and cross-repository CI only.
 - `federation` owns ActivityPub protocol primitives and conformance tests only.
 - `cdn-` is Blogger-origin compatibility tooling only, not a deployed media origin, byte proxy or storage service.
+- `the-algorithm` provides ranking research and deterministic offline components; it is not a standalone runtime.
+- `communitynotes` provides note/rating/scoring research; Main owns all product records, authorization and moderation.
+
+`Testagram-backend-` and `Testagram-data-centre-` are excluded from the product architecture.
 
 ## Permanent identity and privacy contract
 
