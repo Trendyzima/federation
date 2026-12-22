@@ -1,16 +1,9 @@
-# Six-repository Federation boundary
+# Historical six-repository Federation baseline — superseded
 
-This repository remains a protocol library and conformance suite, never an independently deployed Federation API/service.
+This file is retained only as an audit artifact. Its six-repository allowlist and deployment assumptions are obsolete and must not be used for current planning, implementation, CI acceptance or production decisions.
 
-Main (`blogger-and-GitHub-`) owns identity, authorization, public API, D1, posts, media metadata, consent, inbox/outbox routes, durable jobs and delivery. Blogger is the canonical binary host for eligible public member media.
+The current owner-directed architecture contains nine integrated repositories, with `Trendyzima/blogger-and-GitHub-` as the sole product/runtime and production authority. Federation remains a protocol-only library. The current contract is maintained in [NINE_REPOSITORY_INTEGRATION.md](NINE_REPOSITORY_INTEGRATION.md) and the authoritative ownership document in Main.
 
-Federation accepts only Main-authorized, explicitly public and verified Blogger media references. It serializes protocol metadata and URLs; it never fetches, copies, transforms, caches, re-hosts or stores media binaries. It must not own a second identity store, API, database, queue, worker deployment or VPS.
+Current production domains are `blueski.top`, `www.blueski.top` and `api.blueski.top`. Blogger remains each member's own publishing and durable public-media origin. The optional Instabox VPS lane is metadata-only, bounded to a four-hour maximum scratch TTL, and is not required for federation, feeds or playback.
 
-Private messages, private communities, followers-only media, blocked/deleted/moderated content and encrypted-only media are never federated. Main performs all visibility, ownership, consent, moderation and deletion checks before calling this package.
-
-The former three-repository allowlist is expanded by explicit owner instruction to six repositories: Main, Flutter, API contracts, Actions Rank, Federation and CDN compatibility tooling. This does not change Federation's protocol-only role.
-
-
-## Blogger onboarding boundary
-
-Federation does not participate in Testagram or Google account creation, Blogger OAuth consent, inbox notifications, blog discovery or synchronization. Main remains the sole identity and authorization authority. Federation receives only Main-authorized public protocol objects and must never request or store Google/Blogger credentials.
+Do not revive the historical six-repository allowlist, the old `testagram.site` production-domain assumptions, a separate federation runtime, or a general-purpose VPS backend.

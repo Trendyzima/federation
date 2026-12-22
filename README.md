@@ -1,25 +1,81 @@
+# TESTAGRAM-FEDERATION — protocol primitives
+
+## Purpose in the Testagram ecosystem
+
+The protocol library and conformance suite for ActivityPub, WebFinger, actor/object serialization, inbox/outbox protocol behavior and federation interoperability. Main uses these primitives to provide Testagram's federated experience.
+
+**Boundary:** It is not a separately deployed social network or identity provider. Main owns actor identity, authorization, durable federation state and public execution.
+
+
+## Testagram's current nine-repository architecture (owner-approved)
+
+This current contract supersedes older README references to six, seven or eight repositories and any conflicting historical deployment topology.
+
+| Repository | Responsibility | Runtime boundary |
+|---|---|---|
+| blogger-and-GitHub- | Main webapp, sole production API, identity, authorization, D1 video catalogue, feeds, Blogger integration and releases | Sole product runtime |
+| testagram-flutter-client- | Android/mobile UX, device media selection, native playback and client state | Client only; consumes Main APIs |
+| testagram-api | Versioned API contracts, event schemas, OpenAPI, SDKs and compatibility rules | Contract authority; no runtime |
+| actions-rank | Cross-repository CI, bounded ingestion orchestration, resource-policy checks and offline ranking evaluation | GitHub Actions control plane |
+| federation | ActivityPub/WebFinger protocol primitives and serialization | Library; Main owns execution and identity |
+| cdn- | Media-origin compatibility, HTTP range, cache and playback conformance tests | Compatibility tooling; no canonical media store |
+| the-algorithm | Deterministic ranking logic, research and offline evaluation | No independent public ranking runtime |
+| communitynotes | Community context/notes methodology, scoring research and offline evaluation | Main owns notes and moderation state |
+| Testagram-backend- | Isolated temporary InstaBox video-discovery/validation worker and reusable ingestion logic | Optional bounded worker; not a second product backend |
+
+### Unified video ingestion and delivery
+
+The optional Instabox worker is a metadata-only ingestion lane for explicitly connected, member-owned Blogger blogs. It never downloads, stages, transcodes, proxies or re-hosts video bytes. Custom-domain Blogger blogs continue through Main's normal synchronization path.
+
+1. Main verifies the member's Google identity, the member's own Blogger grant, connected blog ID, writable/owner role and consent before scheduling discovery.
+2. Main authorizes a bounded job for that exact connected blog. The optional worker reads public Blogger feed metadata only; it cannot enumerate unrelated blogs or choose/override the member, blog or post binding.
+3. The worker returns bounded candidate metadata and a checksum. A candidate is not a verified video and cannot enter a public feed by itself.
+4. Main independently re-fetches the exact Blogger post using that member's own OAuth grant and verifies the ownership ledger, connected blog, public blog/profile, canonical URL, LIVE status and native Blogger video classification before D1 promotion.
+5. Cloudflare D1 is the durable metadata/queue authority. The VPS scratch spool is disposable and never contains media binaries, OAuth tokens, cookies, private posts or capability URLs. Blogger remains the canonical binary host; clients play directly from Blogger.
+6. Main's stricter durable admission budget is six jobs per rolling hour and a 30-minute per-blog cooldown. The D1 candidate queue is capped at 500 pending rows with a four-hour TTL; verification batches are limited to 10 candidates, concurrency five and five-second requests. The worker-side ceiling is 12 jobs/hour and a 15-minute per-blog cooldown.
+7. If the worker sleeps, restarts, reaches quota or is unavailable, previously verified D1 feed entries and direct Blogger playback continue. Only new ingestion is deferred. Actions Rank evaluates contracts and ranking quality; it is not a production ingestion runtime.
+
+### Metadata-only VPS spool and lifecycle policy
+
+- Keep the optional lane disabled until the Cloudflare Tunnel, Cloudflare Access service token, HMAC credential and Main-owned D1 migration are configured and reviewed.
+- Maximum scratch TTL is four hours from creation; delete immediately after Main durably acknowledges the candidate manifest. Four hours is an upper bound, not a retention target.
+- Default scratch envelope: 10 MiB, 100 files, 256 KiB per manifest and one concurrent job. Configure lower limits when the actual provider plan requires them.
+- Run cleanup on startup, before admission, after each job and at least every 15 minutes while awake. Cleanup failure stops new admission.
+- Enforce hard byte/inode quotas and 70/80/90% high-water behavior; preserve at least 25% filesystem headroom. Never delete non-expired durable state to make room.
+- Use bounded job deadlines, request timeouts, response-size limits, per-host concurrency, conditional requests, exponential backoff and a dead-letter state in D1. Do not use keep-alive traffic or wake loops to defeat provider idle policies.
+- Never place video bytes, OAuth credentials, cookies, passwords, private content, raw capability URLs or environment dumps in the spool or logs. Redact token-bearing URLs.
+- Do not run the legacy general-purpose Go API/PostgreSQL/MinIO stack as a competing product backend. The worker is optional and the platform must continue operating when it is offline.
+- No external free tier is guaranteed to remain free or retain the same quotas. Disable the lane if the provider's terms or measured resource envelope do not support it safely.
+
+### Integration acceptance
+
+Prove duplicate-safe discovery; Main-side ownership and visibility enforcement; durable feed availability while InstaBox is stopped; stable pagination; transient-fetch recovery; cleanup after success and crash; resource-limit enforcement; Blogger-native playback and HTTP range behavior; and no authentication regression. A green repository build alone is not system acceptance.
+
+**This repository owns:** reusable ActivityPub/WebFinger protocol types, parsing, validation and serialization. Main owns Testagram actors, identity mapping, persistence, moderation, inbox/outbox execution and authorization.
+
+**Video integration:** represent eligible public Blogger video references as attributed federated activity. Do not copy media bytes, replace Blogger playback URLs, expose private attachments or let remote activity bypass Main's ownership and visibility checks. Federation is not part of the InstaBox ingestion control path.
+
+---
+
 # Testagram Federation
 
 > **Repository tag: `TESTAGRAM-FEDERATION`** — ActivityPub protocol primitives, serialization, parsing and conformance tests only. Production identity, persistence, inbox/outbox routes and delivery remain in `Trendyzima/blogger-and-GitHub-`.
 
 
-## Canonical nine-repository Testagram scope
+## Historical six-repository baseline (superseded by the nine-repository architecture)
 
-The owner-directed integration set is exactly nine repositories:
+The owner-directed integration set is exactly:
 
-1. **[Trendyzima/blogger-and-GitHub-](https://github.com/Trendyzima/blogger-and-GitHub-) — `TESTAGRAM-MAIN`:** sole product runtime, Cloudflare Worker/Pages/D1, member identity, authorization, Blogger publishing, feeds, media ownership and production federation endpoints/state.
-2. **[Trendyzima/testagram-flutter-client-](https://github.com/Trendyzima/testagram-flutter-client-) — `TESTAGRAM-FLUTTER`:** Android/native client and playback; consumes Main APIs only.
-3. **[Trendyzima/testagram-api](https://github.com/Trendyzima/testagram-api) — `TESTAGRAM-API-CONTRACTS`:** OpenAPI, schemas, SDKs and compatibility; no runtime.
-4. **[Trendyzima/actions-rank](https://github.com/Trendyzima/actions-rank) — `TESTAGRAM-ACTIONS-RANK`:** GitHub Actions orchestration and offline evaluation; no product runtime.
-5. **[Trendyzima/federation](https://github.com/Trendyzima/federation) — `TESTAGRAM-FEDERATION`:** this ActivityPub protocol package and conformance suite only.
-6. **[Trendyzima/cdn-](https://github.com/Trendyzima/cdn-) — `TESTAGRAM-CDN-COMPAT`:** Blogger-origin compatibility fixtures only.
-7. **[Trendyzima/the-algorithm](https://github.com/Trendyzima/the-algorithm) — `TESTAGRAM-ALGORITHM`:** ranking research and offline deterministic evaluation only.
-8. **[Trendyzima/communitynotes](https://github.com/Trendyzima/communitynotes) — `TESTAGRAM-COMMUNITY-NOTES`:** contextual notes and evaluation; Main owns product records and authorization.
-9. **[Trendyzima/Testagram-backend-](https://github.com/Trendyzima/Testagram-backend-) — `TESTAGRAM-VIDEO-INGESTION-SOURCE`:** source for the narrowly scoped optional VPS Blogger video-feed metadata ingestion worker. Its historical Go/PostgreSQL/Compose backend is not deployed as a competing product runtime.
+1. **[Trendyzima/blogger-and-GitHub-](https://github.com/Trendyzima/blogger-and-GitHub-) — `TESTAGRAM-MAIN`:** sole production application, Worker/D1, member identity, authorization, Blogger publishing, media ownership and deployment authority.
+2. **[Trendyzima/testagram-flutter-client-](https://github.com/Trendyzima/testagram-flutter-client-) — `TESTAGRAM-FLUTTER`:** native client and playback; consumes Main's public API only.
+3. **[Trendyzima/testagram-api](https://github.com/Trendyzima/testagram-api) — `TESTAGRAM-API-CONTRACTS`:** versioned schemas, OpenAPI and SDK compatibility; no runtime.
+4. **[Trendyzima/actions-rank](https://github.com/Trendyzima/actions-rank) — `TESTAGRAM-ACTIONS-RANK`:** immutable pins and CI only.
+5. **[Trendyzima/federation](https://github.com/Trendyzima/federation) — `TESTAGRAM-FEDERATION`:** this ActivityPub protocol package only.
+6. **[Trendyzima/cdn-](https://github.com/Trendyzima/cdn-) — `TESTAGRAM-CDN-COMPAT`:** Blogger-origin compatibility fixtures only; not a deployed media service.
 
-`Trendyzima/Testagram-data-centre-` remains supporting/legacy pending responsibility reconciliation and is not a tenth integrated runtime.
+This repository is not a separate API, VPS service, member database, identity provider or production federation runtime. Main alone owns production domains, Worker/D1, identity, authorization, inbox/outbox routes, persistence, moderation and delivery execution. Actions Rank never becomes a second runtime. API is a contract control plane. CDN is compatibility-only.
 
-Main alone owns production domains, identity, authorization, D1, ActivityPub actors, WebFinger, inbox/outbox, signing keys, delivery queues, moderation and federation persistence. The optional Instabox VPS may only ingest/inject bounded Blogger video-feed metadata; it is not a federation service and is not required for federation to operate. If the VPS is offline, federation and already verified feeds continue on Main/Cloudflare.
+Blogger remains each member's canonical public media host. Federation may serialize verified public Blogger media references and attribution, but it never fetches, copies, transforms, caches or re-hosts media binaries. Private, encrypted, followers-only and private-community media must not be exported as public Blogger URLs.
 
 Before repository operations, verify the exact owner/name, default branch and commit. Inspect complete diffs and current-base CI before merging. Never infer production deployment from CI success or modify production secrets from this repository.
 
@@ -56,4 +112,4 @@ No production secrets are stored here. No scheduled workflow publishes content.
 The protocol library can serialize an explicitly authorized external video reference as an ActivityStreams `Video` object. A legacy YouTube watch link may remain an external reference only; it is not a Testagram upload destination, canonical storage host, native player or fallback. It preserves Testagram actor attribution and source identity, and deliberately does not emit a copied `contentUrl`, media bytes, or a substitute playback endpoint. The production runtime remains responsible for OAuth consent, visibility checks, member controls, API-data retention, moderation, and feed indexing. This helper is protocol serialization only.
 
 
-See [docs/SIX_REPOSITORY_INTEGRATION.md](docs/SIX_REPOSITORY_INTEGRATION.md) for the complete cross-repository media contract.
+See [docs/NINE_REPOSITORY_INTEGRATION.md](docs/NINE_REPOSITORY_INTEGRATION.md) for the current nine-repository ownership and federation contract.
