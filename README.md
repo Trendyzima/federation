@@ -25,25 +25,27 @@ This current contract supersedes older README references to six, seven or eight 
 
 ### Unified video ingestion and delivery
 
-The temporary InstaBox worker scans only public `blogspot.com` Atom feeds; custom-domain Blogger blogs remain supported through Main's normal synchronization path.
+The optional Instabox worker is a metadata-only ingestion lane for explicitly connected, member-owned Blogger blogs. It never downloads, stages, transcodes, proxies or re-hosts video bytes. Custom-domain Blogger blogs continue through Main's normal synchronization path.
 
-1. Main is authoritative for member identity, Google/Blogger grants, connected blog IDs, ownership, public visibility, the durable D1 video catalogue, feed APIs and deployment.
-2. Actions Rank schedules or dispatches bounded jobs. The dedicated InstaBox worker in Testagram-backend- fetches Blogger post metadata and validates eligible video references; it does not own users, sessions, social records or the permanent catalogue.
-3. Worker results use a versioned Testagram API contract. Main independently revalidates the member/blog/post relationship, visibility, canonical source and idempotency before upserting metadata.
-4. Blogger remains the canonical binary host for public Blogger videos. D1 stores durable metadata and stable pagination keys, not video bytes. No temporary worker URL may enter a public feed.
-5. The webapp and Flutter consume Main's public video/feed APIs. CDN and Flutter tests verify byte-range playback, seeking, buffering and Blogger's native video.g player.
-6. Federation carries eligible public activity references without copying media. Ranking can reorder only Main-authorized candidate IDs. Community Notes adds separately attributed context and never silently edits source posts.
-7. When InstaBox is idle or unavailable, previously indexed feed entries remain available. New discovery waits for the next successful run. Playback still depends on the canonical Blogger source being reachable.
+1. Main verifies the member's Google identity, the member's own Blogger grant, connected blog ID, writable/owner role and consent before scheduling discovery.
+2. Main authorizes a bounded job for that exact connected blog. The optional worker reads public Blogger feed metadata only; it cannot enumerate unrelated blogs or choose/override the member, blog or post binding.
+3. The worker returns bounded candidate metadata and a checksum. A candidate is not a verified video and cannot enter a public feed by itself.
+4. Main independently re-fetches the exact Blogger post using that member's own OAuth grant and verifies the ownership ledger, connected blog, public blog/profile, canonical URL, LIVE status and native Blogger video classification before D1 promotion.
+5. Cloudflare D1 is the durable metadata/queue authority. The VPS scratch spool is disposable and never contains media binaries, OAuth tokens, cookies, private posts or capability URLs. Blogger remains the canonical binary host; clients play directly from Blogger.
+6. Main's stricter durable admission budget is six jobs per rolling hour and a 30-minute per-blog cooldown. The D1 candidate queue is capped at 500 pending rows with a four-hour TTL; verification batches are limited to 10 candidates, concurrency five and five-second requests. The worker-side ceiling is 12 jobs/hour and a 15-minute per-blog cooldown.
+7. If the worker sleeps, restarts, reaches quota or is unavailable, previously verified D1 feed entries and direct Blogger playback continue. Only new ingestion is deferred. Actions Rank evaluates contracts and ranking quality; it is not a production ingestion runtime.
 
-### InstaBox resource and lifecycle policy
+### Metadata-only VPS spool and lifecycle policy
 
-- Run only a dedicated video-ingestion workload, not the retired general-purpose Go API/PostgreSQL/MinIO stack.
-- Wake only for real bounded jobs; no artificial keepalive probes or endless resume loops.
-- Enforce job deadlines, concurrency limits, download byte caps, CPU/memory limits, disk watermarks, per-job scratch directories, log rotation and cleanup on success, failure, timeout and restart.
-- Persist checkpoints and accepted metadata outside the worker before deleting scratch data. Never delete persistent databases, volumes or user media during cleanup.
-- Allow provider auto-pause after each bounded batch. The orchestration runs hourly so even the default 30-minute idle policy can suspend the machine between jobs; it never wakes an operator-stopped machine. Disposable-machine deletion is allowed only after proving no durable state is stored on that machine.
-- Keep secrets in approved GitHub Actions/Worker secret stores. Never put InstaBox credentials, Google grants or service tokens in client code, logs or committed files.
-- Existing authentication, member-owned Blogger ownership and canonical production domains remain unchanged.
+- Keep the optional lane disabled until the Cloudflare Tunnel, Cloudflare Access service token, HMAC credential and Main-owned D1 migration are configured and reviewed.
+- Maximum scratch TTL is four hours from creation; delete immediately after Main durably acknowledges the candidate manifest. Four hours is an upper bound, not a retention target.
+- Default scratch envelope: 10 MiB, 100 files, 256 KiB per manifest and one concurrent job. Configure lower limits when the actual provider plan requires them.
+- Run cleanup on startup, before admission, after each job and at least every 15 minutes while awake. Cleanup failure stops new admission.
+- Enforce hard byte/inode quotas and 70/80/90% high-water behavior; preserve at least 25% filesystem headroom. Never delete non-expired durable state to make room.
+- Use bounded job deadlines, request timeouts, response-size limits, per-host concurrency, conditional requests, exponential backoff and a dead-letter state in D1. Do not use keep-alive traffic or wake loops to defeat provider idle policies.
+- Never place video bytes, OAuth credentials, cookies, passwords, private content, raw capability URLs or environment dumps in the spool or logs. Redact token-bearing URLs.
+- Do not run the legacy general-purpose Go API/PostgreSQL/MinIO stack as a competing product backend. The worker is optional and the platform must continue operating when it is offline.
+- No external free tier is guaranteed to remain free or retain the same quotas. Disable the lane if the provider's terms or measured resource envelope do not support it safely.
 
 ### Integration acceptance
 
@@ -110,4 +112,4 @@ No production secrets are stored here. No scheduled workflow publishes content.
 The protocol library can serialize an explicitly authorized external video reference as an ActivityStreams `Video` object. A legacy YouTube watch link may remain an external reference only; it is not a Testagram upload destination, canonical storage host, native player or fallback. It preserves Testagram actor attribution and source identity, and deliberately does not emit a copied `contentUrl`, media bytes, or a substitute playback endpoint. The production runtime remains responsible for OAuth consent, visibility checks, member controls, API-data retention, moderation, and feed indexing. This helper is protocol serialization only.
 
 
-See [docs/SIX_REPOSITORY_INTEGRATION.md](docs/SIX_REPOSITORY_INTEGRATION.md) for the complete cross-repository media contract.
+See [docs/NINE_REPOSITORY_INTEGRATION.md](docs/NINE_REPOSITORY_INTEGRATION.md) for the current nine-repository ownership and federation contract.
