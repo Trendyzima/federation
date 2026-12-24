@@ -41,6 +41,7 @@ test("AT labels preserve expiry and negation lifecycle without claiming signatur
   assert.equal(label.neg, true);
   assert.equal(label.expired, false);
   assert.equal(label.val, "misleading-info");
+  assert.equal(normalizeAtprotoLabel({ src: "did:plc:labeler", uri: "did:plc:author", val: "!hide", cts: "2026-01-01" }).val, "!hide");
   assert.throws(() => normalizeAtprotoLabel({ src: "did:plc:labeler", uri: "did:plc:author", val: "Bad Label", cts: "2026-01-01" }), /label value/);
   assert.throws(() => normalizeAtprotoLabel({ src: "did:plc:labeler", uri: "did:plc:author", val: "spam", cts: "2026-01-01", exp: "2025-01-01" }), /expiry/);
 });
