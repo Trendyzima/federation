@@ -7,7 +7,7 @@ The protocol library and conformance suite for ActivityPub, WebFinger, actor/obj
 **Boundary:** It is not a separately deployed social network or identity provider. Main owns actor identity, authorization, durable federation state and public execution.
 
 
-## Testagram's current nine-repository architecture (owner-approved)
+## Testagram's current ten-node fusion mesh (nine core repositories plus one supporting Data Centre node)
 
 This current contract supersedes older README references to six, seven or eight repositories and any conflicting historical deployment topology.
 
@@ -62,7 +62,7 @@ Prove duplicate-safe discovery; Main-side ownership and visibility enforcement; 
 > **Repository tag: `TESTAGRAM-FEDERATION`** — ActivityPub protocol primitives, serialization, parsing and conformance tests only. Production identity, persistence, inbox/outbox routes and delivery remain in `Trendyzima/blogger-and-GitHub-`.
 
 
-## Historical six-repository baseline (superseded by the nine-repository architecture)
+## Historical six-repository baseline (superseded by the ten-node fusion mesh)
 
 The owner-directed integration set is exactly:
 
