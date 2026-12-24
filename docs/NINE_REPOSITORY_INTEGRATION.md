@@ -1,8 +1,8 @@
-# Testagram nine-repository integration — Federation boundary
+# Testagram ten-node fusion integration — Federation boundary
 
 **Status:** current owner-directed integration contract. Main is the sole production application/runtime and source of truth.
 
-## Nine integrated repositories
+## Ten integration nodes (nine core repositories plus one supporting node)
 
 | Repository | Responsibility | Runtime boundary |
 |---|---|---|
@@ -15,8 +15,9 @@
 | `Trendyzima/the-algorithm` | Ranking research and deterministic evaluation | No independent production runtime |
 | `Trendyzima/communitynotes` | Contextual notes, rating/scoring research and evaluation | Main owns records, authorization and moderation |
 | `Trendyzima/Testagram-backend-` | Legacy backend migration source and isolated optional metadata-only video-feed ingestion worker | No general-purpose backend; optional bounded worker only |
+| `Trendyzima/Testagram-data-centre-` | Supporting data-lifecycle, migration, retention, deletion, recovery, privacy and resource-boundary conformance | Supporting CI/conformance node only; no production runtime |
 
-`Trendyzima/Testagram-data-centre-` remains supporting/legacy pending reconciliation; it is not a tenth integrated runtime. This document records architecture roles and does not assert that every repository or live acceptance gate is complete.
+`Trendyzima/Testagram-data-centre-` is the tenth integrated supporting node in the CI fusion mesh. It contributes lifecycle, migration, retention, deletion, recovery, privacy and resource-boundary conformance; it is not a product runtime, independent database, identity authority or durable media origin. This document records architecture roles and does not assert that every repository or live acceptance gate is complete.
 
 ## Authority and identity
 
