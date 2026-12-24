@@ -46,3 +46,10 @@ export function normalizeMastodonMediaAttachment(value: unknown): ActivityPubMed
 export function normalizeMastodonMediaAttachments(value: unknown): ActivityPubMediaAttachment[];
 
 export function normalizeHashtags(value: unknown): string[];
+
+export function normalizeAtprotoDid(value: string): string;
+export function normalizeAtprotoHandle(value: string): string;
+export function parseAtprotoUri(value: string): { uri: string; authority: string; collection: string; rkey: string };
+export function normalizeAtprotoLabel(value: unknown, now?: number): { ver: 1; src: string; uri: string; val: string; cts: string; cid?: string; neg?: true; exp?: string; expired?: boolean };
+export function normalizeAtprotoFeedGenerator(value: unknown): { uri: string; did: string; serviceEndpoint: string; displayName: string; description: string };
+export function normalizeAtprotoModerationPreferences(value: unknown): { labelers: string[]; mutedAccounts: string[]; blockedAccounts: string[] };
