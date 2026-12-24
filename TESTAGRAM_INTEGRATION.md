@@ -1,6 +1,12 @@
-# Testagram nine-repository integration
+# Testagram ten-node integration (nine core + one supporting node)
 
-This document supersedes the former eight-repository note. The canonical Testagram integration consists of exactly these nine repositories:
+This repository owns ActivityPub/WebFinger protocol primitives and conformance fixtures. It is not a production federation server: Main owns production actor identity, WebFinger/inbox/outbox routes, persistence, visibility, moderation, delivery queues, retries and SSRF protections.
+
+## Canonical integration scope
+
+Testagram has nine core repositories plus one supporting Data Centre integration repository. The ten-node CI mesh includes all ten; Data Centre is a supporting data-lifecycle/migration/retention/deletion/recovery/privacy/resource-boundary conformance node, not a production runtime, public API, identity authority, independent database or media origin.
+
+The nine core repositories are:
 
 | Repository | Responsibility | Runtime boundary |
 |---|---|---|
@@ -13,6 +19,8 @@ This document supersedes the former eight-repository note. The canonical Testagr
 | `Trendyzima/the-algorithm` | Ranking research and deterministic offline evaluation | Research only; no standalone production service |
 | `Trendyzima/communitynotes` | Contextual notes, rating/scoring research and evaluation | Main owns product records, authorization and moderation |
 | `Trendyzima/Testagram-backend-` | Bounded temporary video-feed metadata ingestion, injection and staging | Restricted optional worker only; never a competing general backend |
+
+The tenth supporting repository is `Trendyzima/Testagram-data-centre-`. It participates in CI source-pin verification and metadata-only acknowledgments, but it is not part of the product runtime graph. The nine-core product source lock and ten-node integration registry intentionally describe different scopes.
 
 ## Production and ownership invariants
 
