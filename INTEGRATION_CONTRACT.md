@@ -16,19 +16,28 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 | ActivityPub serialization, parsing and protocol conformance | `federation` |
 | Scheduled repository checks and organic editorial orchestration | `actions-rank` |
 
-## Eight-repository integration boundary
+## Nine-repository integration boundary
 
-- `blogger-and-GitHub-` is the sole product/runtime, identity, authorization, publishing, media-lifecycle and production delivery authority.
-- `testagram-flutter-client-` is the native client and playback consumer; it uses Main's public API only.
-- `testagram-api` owns versioned schemas/OpenAPI/SDK compatibility, not a runtime.
-- `actions-rank` owns immutable pins and cross-repository CI only.
-- `federation` owns ActivityPub protocol primitives and conformance tests only.
-- `cdn-` is Blogger-origin compatibility tooling only, not a deployed media origin, byte proxy or storage service.
-- `the-algorithm` provides ranking research and deterministic offline components; it is not a standalone runtime.
-- `communitynotes` provides note/rating/scoring research; Main owns all product records, authorization and moderation.
+The canonical Testagram integration comprises exactly these nine repositories:
 
-`Testagram-backend-` and `Testagram-data-centre-` are excluded from the product architecture.
+| Repository | Responsibility | Runtime authority |
+|---|---|---|
+| `Trendyzima/blogger-and-GitHub-` | Main webapp, sole production runtime, identity, authorization, D1, publishing, feeds, media lifecycle and deployment | Sole product/runtime authority |
+| `Trendyzima/testagram-flutter-client-` | Android client consuming reviewed Main APIs | Client only |
+| `Trendyzima/testagram-api` | OpenAPI, schemas, SDKs, route inventory and compatibility contracts | Contract authority; no runtime |
+| `Trendyzima/actions-rank` | Cross-repository CI, integration orchestration and offline ranking evaluation | Automation/control plane only |
+| `Trendyzima/federation` | ActivityPub/WebFinger protocol primitives and conformance tests | Protocol library only |
+| `Trendyzima/cdn-` | Blogger-origin media compatibility and delivery fixtures | Compatibility tooling only; no permanent media origin |
+| `Trendyzima/the-algorithm` | Ranking research and deterministic offline components | Research/evaluation only |
+| `Trendyzima/communitynotes` | Community Notes research, scoring and offline evaluation | Research/evaluation only; Main owns product records |
+| `Trendyzima/Testagram-backend-` | Bounded temporary video-feed ingestion/injection/staging worker | Restricted staging role only; never a competing general backend |
 
+The production webapp/runtime and public domains are owned by Main: `https://blueski.top`, `https://www.blueski.top`, and `https://api.blueski.top`. Cloudflare is the durable platform/backend layer. Each member publishes through their own connected Blogger blog; no central Blogger publishing account may replace per-member ownership.
+
+The VPS worker is restricted to the explicitly bounded temporary video-feed staging role. It is not the permanent media origin, identity authority, database owner, public API, general-purpose backend, or CI runner. Temporary staging data must expire and be reclaimed within the approved short retention window; Main remains authoritative and must continue operating when the worker is unavailable. Blogger remains the durable binary host for member-owned media.
+
+`Trendyzima/Testagram-data-centre-` and `federated-content` are not members of the canonical nine-repository architecture. They must not be introduced as competing production runtimes or silently substituted for any of the nine repositories.
+ 
 ## Permanent identity and privacy contract
 
 - The main Testagram runtime is the sole owner of the permanent Testagram user ID and account lifecycle.
@@ -65,7 +74,7 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 ## Interoperability baseline
 
 - ActivityPub actor, inbox, outbox, Note, Create, Update (actor and Note), Follow, Accept, Reject, Undo, Delete, Like, Announce, Hashtag tags, and shared inbox behavior.
-- WebFinger discovery for `acct:username@api.flixnet.testagram.site`, resolving to the immutable actor at `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}`; the human-facing profile remains on `https://testagram.site`.
+- WebFinger discovery for `acct:username@api.blueski.top`, resolving to the immutable actor at `https://api.blueski.top/ap/actors/{immutable-user-id}`; the human-facing profile remains on `https://blueski.top`.
 - HTTP Signatures using RSA-SHA256 compatibility, with strict date and Digest validation.
 - HTTPS-only remote actor and delivery URLs.
 - Public addressing uses `https://www.w3.org/ns/activitystreams#Public`; followers are addressed through the actor's followers collection.
