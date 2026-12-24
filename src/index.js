@@ -556,3 +556,4 @@ export async function signHttpMessageRequest({url,method="POST",bodyBytes=new Ui
   const signatureValue=btoa(String.fromCharCode(...signature));
   return {...(includeDigest?{contentDigest}:{}),signatureInput:`sig1=${signatureParams}`,signature:`sig1=:${signatureValue}:`};
 }
+export { normalizeAtprotoDid, normalizeAtprotoHandle, parseAtprotoUri, normalizeAtprotoLabel, normalizeAtprotoFeedGenerator, normalizeAtprotoModerationPreferences } from "./atproto.js";

@@ -24,6 +24,12 @@ const expectedExports = [
   "normalizeMastodonMediaAttachment",
   "normalizeMastodonMediaAttachments",
   "normalizeHashtags",
+  "normalizeAtprotoDid",
+  "normalizeAtprotoHandle",
+  "parseAtprotoUri",
+  "normalizeAtprotoLabel",
+  "normalizeAtprotoFeedGenerator",
+  "normalizeAtprotoModerationPreferences",
   "buildAnnounce",
   "signHttpRequest",
   "signHttpMessageRequest"
