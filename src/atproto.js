@@ -47,7 +47,7 @@ export function normalizeAtprotoLabel(value, now = Date.now()) {
     ? parseAtprotoUri(value.uri).uri
     : normalizeAtprotoDid(value.uri);
   const val = boundedString(value.val, "label value", 128);
-  if (!/^[a-z][a-z-]{0,126}[a-z]$/.test(val) && !/^[a-z]$/.test(val)) throw new TypeError("Invalid label value");
+  if (!/^!?[a-z](?:[a-z-]{0,126}[a-z])?$/.test(val)) throw new TypeError("Invalid label value");
   if (value.ver !== undefined && value.ver !== 1) throw new TypeError("Unsupported AT label version");
   const cts = boundedString(value.cts, "label timestamp", 64);
   const created = Date.parse(cts);
