@@ -55,3 +55,7 @@ A successful package test or cross-repository CI run is not production acceptanc
 7. Production Worker deployment and route evidence, performed only through the authorized Main release process.
 
 No secrets, production data, DNS, Worker routes, D1 migrations or external accounts are modified by this protocol repository.
+
+## Media reference boundary across all ten repositories
+
+Blogger stores each creator's public media binaries in that creator's own connected blog. Main Worker and Cloudflare D1 store and authorize metadata and verified Blogger references only. This Federation library serializes eligible public attachment references and attribution; it never downloads, copies, caches or serves media bytes. Main applies visibility, moderation, block and deletion checks before any reference is federated. No R2/B2/VPS media origin or tokenized player URL cache is part of this library.
