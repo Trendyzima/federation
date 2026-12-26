@@ -14,10 +14,10 @@
 | `Trendyzima/cdn-` | Blogger-origin delivery and compatibility fixtures | Test/compatibility only; no media origin |
 | `Trendyzima/the-algorithm` | Ranking research and deterministic evaluation | No independent production runtime |
 | `Trendyzima/communitynotes` | Contextual notes, rating/scoring research and evaluation | Main owns records, authorization and moderation |
-| `Trendyzima/Testagram-backend-` | Legacy backend migration source and isolated optional metadata-only video-feed ingestion worker | No general-purpose backend; optional bounded worker only |
-| `Trendyzima/Testagram-data-centre-` | Supporting data-lifecycle, migration, retention, deletion, recovery, privacy and resource-boundary conformance | Supporting CI/conformance node only; no production runtime |
+| `Trendyzima/Testagram-backend-` | Optional bounded Blogger video-feed metadata ingestion/staging worker | No general-purpose backend; optional bounded worker only |
+| `Trendyzima/Testagram-data-centre-` | Supporting data-lifecycle, retention, expiry, deletion, recovery, privacy and resource-boundary conformance | Supporting CI/conformance node only; no production runtime |
 
-`Trendyzima/Testagram-data-centre-` is the tenth integrated supporting node in the CI fusion mesh. It contributes lifecycle, migration, retention, deletion, recovery, privacy and resource-boundary conformance; it is not a product runtime, independent database, identity authority or durable media origin. This document records architecture roles and does not assert that every repository or live acceptance gate is complete.
+`Trendyzima/Testagram-data-centre-` is the tenth integrated supporting node in the CI fusion mesh. It contributes lifecycle, retention, expiry, deletion, recovery, privacy and resource-boundary conformance; it is not a product runtime, independent database, identity authority or durable media origin. This document records architecture roles and does not assert that every repository or live acceptance gate is complete.
 
 ## Authority and identity
 
@@ -39,7 +39,7 @@ Remote URL fetching, DNS rebinding/SSRF controls, request limits, signing-key ro
 - The optional Instabox worker reads public Blogger feed metadata only for explicitly connected blogs. It never downloads, stages, transcodes, proxies or re-hosts media binaries and never handles OAuth sessions or federation.
 - Main re-fetches the exact candidate post using the member's own Google/Blogger grant and checks owner ledger, blog identity, public visibility, canonical URL, LIVE status and native-video classification before promotion.
 - VPS scratch data expires within four hours maximum and is deleted immediately after durable Main/D1 acknowledgment. The D1 candidate queue is capped at 500 pending rows with a four-hour TTL; Main's durable budget is six jobs/hour and 30-minute per-blog cooldown. Worker-side ceilings are 12 jobs/hour and 15-minute per-blog cooldown.
-- The lane remains disabled until Tunnel, Access service token, HMAC and D1 migration prerequisites are configured. If the VPS is unavailable, verified D1 feeds, publishing, federation and Blogger playback continue; only new metadata discovery is deferred.
+- The lane remains disabled until Tunnel, Access service token, HMAC and D1 access and metadata prerequisites are configured. If the VPS is unavailable, verified D1 feeds, publishing, federation and Blogger playback continue; only new metadata discovery is deferred.
 - No free-tier permanence is guaranteed. Provider limits and terms must be measured and respected; disable the lane when they cannot be met safely.
 
 ## Integration acceptance
@@ -54,7 +54,7 @@ A successful package test or cross-repository CI run is not production acceptanc
 6. Real member/account acceptance for connected Blogger ownership and public media references.
 7. Production Worker deployment and route evidence, performed only through the authorized Main release process.
 
-No secrets, production data, DNS, Worker routes, D1 migrations or external accounts are modified by this protocol repository.
+No secrets, production data, DNS, Worker routes, D1 schema or external accounts are modified by this protocol repository.
 
 ## Media reference boundary across all ten repositories
 
