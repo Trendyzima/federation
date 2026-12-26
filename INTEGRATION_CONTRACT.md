@@ -16,9 +16,9 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 | ActivityPub serialization, parsing and protocol conformance | `federation` |
 | Scheduled repository checks and organic editorial orchestration | `actions-rank` |
 
-## Nine-repository integration boundary
+## Ten-repository integration boundary
 
-The canonical Testagram integration comprises exactly these nine repositories:
+The canonical Blueski/Testagram platform comprises exactly these ten integrated repositories:
 
 | Repository | Responsibility | Runtime authority |
 |---|---|---|
@@ -31,12 +31,13 @@ The canonical Testagram integration comprises exactly these nine repositories:
 | `Trendyzima/the-algorithm` | Ranking research and deterministic offline components | Research/evaluation only |
 | `Trendyzima/communitynotes` | Community Notes research, scoring and offline evaluation | Research/evaluation only; Main owns product records |
 | `Trendyzima/Testagram-backend-` | Bounded temporary video-feed ingestion/injection/staging worker | Restricted staging role only; never a competing general backend |
+| `Trendyzima/Testagram-data-centre-` | Cross-organ conformance, data-lifecycle, retention, recovery and privacy-boundary checks | Supporting conformance organ; no product runtime, identity authority or media origin |
 
 The production webapp/runtime and public domains are owned by Main: `https://blueski.top`, `https://www.blueski.top`, and `https://api.blueski.top`. Cloudflare is the durable platform/backend layer. Each member publishes through their own connected Blogger blog; no central Blogger publishing account may replace per-member ownership.
 
 The VPS worker is restricted to the explicitly bounded temporary video-feed staging role. It is not the permanent media origin, identity authority, database owner, public API, general-purpose backend, or CI runner. Temporary staging data must expire and be reclaimed within the approved short retention window; Main remains authoritative and must continue operating when the worker is unavailable. Blogger remains the durable binary host for member-owned media.
 
-`Trendyzima/Testagram-data-centre-` and `federated-content` are not members of the canonical nine-repository architecture. They must not be introduced as competing production runtimes or silently substituted for any of the nine repositories.
+`federated-content` is not part of the ten-repository architecture. The Data Centre repository participates as the tenth integrated organ for conformance and lifecycle checks only; it must not become a competing production runtime, identity authority, database owner or media origin.
  
 ## Permanent identity and privacy contract
 
@@ -88,7 +89,7 @@ The main runtime may enable federation only after it has:
 - persistent remote actor, follow, activity-idempotency and delivery-job records;
 - authenticated inbound processing and SSRF-safe outbound delivery;
 - moderation/block/delete/visibility enforcement;
-- retry, dead-letter, observability and migration tests;
+- retry, dead-letter, observability, retention, recovery and deletion tests;
 - conformance tests using this package.
 
 Until those runtime checks pass, federation remains disabled in production.
@@ -116,9 +117,9 @@ Until those runtime checks pass, federation remains disabled in production.
 The ActivityPub profile preserves the immediate parent in each reply Note's `inReplyTo` field. A reply to a reply points to that reply's stable ActivityPub object ID; the main Testagram Worker separately stores the root conversation anchor in D1. This allows recursive conversation rendering without turning this repository into a persistence or runtime owner. Public visibility, account federation settings, blocks, moderation and Delete propagation continue to be enforced by the main runtime.
 
 
-## Inbound Fediverse media migration (2026-12-13)
+## Inbound Fediverse media import (2026-12-13)
 
-- Inbound media migration is owned exclusively by the authoritative Testagram runtime in Trendyzima/blogger-and-GitHub-. This protocol package does not own media storage, provider credentials, D1 jobs, import UI or binary transfer.
+- Inbound media import is owned exclusively by the authoritative Testagram runtime in Trendyzima/blogger-and-GitHub-. This protocol package does not own media storage, provider credentials, D1 jobs, import UI or binary transfer.
 - A media attachment is eligible for public Blogger re-hosting only when its parent Note is public, current, non-deleted, non-moderated and not blocked for the importing member, and the member explicitly confirms redistribution rights.
 - The importing member's connected Blogger blog is the initial destination because the current media identity and Mail2Blogger grants are owner-scoped. The copy must retain source actor, object ID, canonical post URL and original media URL for attribution.
 - The protocol package must preserve ActivityPub attachment metadata without interpreting a public URL as a license or as proof that a binary is safe.
