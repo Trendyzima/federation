@@ -37,7 +37,7 @@ The optional Instabox worker is a metadata-only ingestion lane for explicitly co
 
 ### Metadata-only VPS spool and lifecycle policy
 
-- Keep the optional lane disabled until the Cloudflare Tunnel, Cloudflare Access service token, HMAC credential and Main-owned D1 migration are configured and reviewed.
+- Keep the optional lane disabled until the Cloudflare Tunnel, Cloudflare Access service token, HMAC credential and Main-owned D1 queue/state and runtime configuration are configured and reviewed.
 - Maximum scratch TTL is four hours from creation; delete immediately after Main durably acknowledges the candidate manifest. Four hours is an upper bound, not a retention target.
 - Default scratch envelope: 10 MiB, 100 files, 256 KiB per manifest and one concurrent job. Configure lower limits when the actual provider plan requires them.
 - Run cleanup on startup, before admission, after each job and at least every 15 minutes while awake. Cleanup failure stops new admission.
@@ -112,4 +112,4 @@ No production secrets are stored here. No scheduled workflow publishes content.
 The protocol library can serialize an explicitly authorized external video reference as an ActivityStreams `Video` object. A legacy YouTube watch link may remain an external reference only; it is not a Testagram upload destination, canonical storage host, native player or fallback. It preserves Testagram actor attribution and source identity, and deliberately does not emit a copied `contentUrl`, media bytes, or a substitute playback endpoint. The production runtime remains responsible for OAuth consent, visibility checks, member controls, API-data retention, moderation, and feed indexing. This helper is protocol serialization only.
 
 
-See [docs/NINE_REPOSITORY_INTEGRATION.md](docs/NINE_REPOSITORY_INTEGRATION.md) for the current nine-repository ownership and federation contract.
+See [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md) for the current ten-organ ownership and federation contract.
