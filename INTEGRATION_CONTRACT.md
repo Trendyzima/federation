@@ -39,6 +39,20 @@ The VPS worker is restricted to the explicitly bounded temporary video-feed stag
 
 `federated-content` is not part of the ten-repository architecture. The Data Centre repository participates as the tenth integrated organ for conformance and lifecycle checks only; it must not become a competing production runtime, identity authority, database owner or media origin.
  
+## GitHub + Cloudflare hybrid delivery boundary
+
+The protocol package remains runtime-neutral. The hybrid delivery implementation is owned by Main:
+
+- Main's D1 `federation_delivery_jobs` table is the durable outbox and sole delivery-state authority.
+- An optional Cloudflare Queue binding named `FEDERATION_DELIVERY_QUEUE` carries only a versioned wake-up hint; it never carries ActivityPub payloads, inbox URLs, member IDs, Blogger URLs, credentials or media bytes.
+- The Worker Queue consumer wakes the same atomic D1 dispatcher used by the existing scheduled recovery path. Queue and scheduled execution must share the same D1 conditional claim to prevent duplicate sends.
+- A Queue send failure cannot fail local publishing or discard the D1 outbox row. The scheduled dispatcher remains the recovery mechanism during Queue outages or quota exhaustion.
+- GitHub webhooks, Actions and repository dispatches coordinate repository contracts, CI, releases and metadata-only acknowledgments. They are not invoked for every ActivityPub recipient and are not the live delivery runtime.
+- No webhook endpoint is registered, replaced or overwritten by the protocol package. No separate federation service, database, identity authority or delivery queue is introduced here.
+- The Queue resource and Wrangler bindings are infrastructure prerequisites. Source code that accepts an optional binding does not prove that the Queue exists, is configured or is live.
+
+Acceptance must distinguish durable local acceptance, Queue wake-up, remote HTTP delivery and remote interoperability. A Queue acknowledgment is not proof that Mastodon accepted an activity. Only a verified 2xx response from the recipient inbox is recorded as successful delivery.
+
 ## Permanent identity and privacy contract
 
 - The main Testagram runtime is the sole owner of the permanent Testagram user ID and account lifecycle.
