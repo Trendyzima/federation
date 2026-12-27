@@ -182,3 +182,7 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - Keep the ActivityStreams wire representation standard. Do not wrap `attachment` objects in a Blueski-specific media envelope or rewrite their source URLs to a Blueski host.
 - No remote-media copy path is supported. A member can follow, bookmark or share the original post; the attachment remains at the remote origin and retains source attribution.
 - If the origin denies hotlinking, expires the URL or is unavailable, show a source-unavailable state and link to the canonical post where safe. Do not silently mirror the binary.
+
+## Internal signed webhook event contract
+
+The library exposes a versioned, metadata-only HMAC webhook envelope for internal Blueski component events. This is separate from standard ActivityPub delivery to remote Fediverse servers. Receivers verify exact raw request bytes, a five-minute timestamp window, header/envelope event-ID equality and strict schema, then durably deduplicate the event ID before acknowledging. See `docs/webhook-event-contract.md`. Cloudflare Queues are optional wake-up accelerators only; GitHub Actions is a low-volume repository control plane, never the live per-action federation runtime.
