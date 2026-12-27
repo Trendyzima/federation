@@ -39,7 +39,7 @@ The VPS worker is restricted to the explicitly bounded temporary video-feed stag
 
 `federated-content` is not part of the ten-repository architecture. The Data Centre repository participates as the tenth integrated organ for conformance and lifecycle checks only; it must not become a competing production runtime, identity authority, database owner or media origin.
  
-## Permanent identity and privacy contract
+## Internal signed webhook event contract\n\nThe library exposes a versioned, metadata-only HMAC webhook envelope for internal Blueski component events. This is separate from standard ActivityPub delivery to remote Fediverse servers. The receiver must verify the exact raw body, five-minute timestamp window, header/envelope event-ID equality and strict schema, then durably deduplicate the event ID before acknowledging. See `docs/webhook-event-contract.md`. Cloudflare Queues are optional wake-up accelerators only; GitHub Actions is a low-volume repository control plane, never the live per-action federation runtime.\n\n## Permanent identity and privacy contract
 
 - The main Testagram runtime is the sole owner of the permanent Testagram user ID and account lifecycle.
 - ActivityPub actor IDs and actor URLs must remain stable for the lifetime of that Testagram user, including when the member changes their email address or username.
