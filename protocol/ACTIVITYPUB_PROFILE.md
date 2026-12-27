@@ -4,9 +4,9 @@ This document defines the interoperability profile implemented by this package a
 
 ## Canonical production identifiers
 
-The authoritative Worker configuration sets `FEDERATION_ORIGIN=https://api.flixnet.testagram.site`. Production identifiers therefore use the API origin and immutable Testagram user ID:
+The production identifier contract uses `https://api.blueski.top` as the ActivityPub/API origin and the immutable Testagram user ID. Production identifiers therefore use:
 
-- Actor: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}`
+- Actor: `https://api.blueski.top/ap/actors/{immutable-user-id}`
 - Inbox: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}/inbox`
 - Outbox: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}/outbox`
 - Followers: `https://api.flixnet.testagram.site/ap/actors/{immutable-user-id}/followers`
@@ -14,7 +14,7 @@ The authoritative Worker configuration sets `FEDERATION_ORIGIN=https://api.flixn
 - Shared inbox: `https://api.flixnet.testagram.site/inbox`
 - WebFinger: `https://api.flixnet.testagram.site/.well-known/webfinger?resource=acct:{username}@api.flixnet.testagram.site`
 
-The human-facing profile and canonical post URLs remain on `https://testagram.site`; they are not the ActivityPub actor origin. Actor identifiers must remain stable across username changes and must never be derived from email addresses.
+The human-facing profile and canonical post URLs remain on `https://blueski.top`; they are not the ActivityPub actor origin. Actor identifiers must remain stable across username changes and must never be derived from email addresses.
 
 The package's `buildActor` and `buildNote` helpers retain username-based identifiers for isolated serialization fixtures and generic protocol examples. The production Worker must bind their output to the immutable actor URL above before persistence or delivery; those convenience helper URLs are not the production actor contract.
 
