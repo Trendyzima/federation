@@ -17,7 +17,7 @@ This current contract supersedes older README references to six, seven or eight 
 | testagram-flutter-client- | Android/mobile UX, device media selection, native playback and client state | Client only; consumes Main APIs |
 | testagram-api | Versioned API contracts, event schemas, OpenAPI, SDKs and compatibility rules | Contract authority; no runtime |
 | actions-rank | Cross-repository CI, immutable metadata-only event ledger and receiver acknowledgments, resource-policy checks and offline evaluation; no production ingestion authority | GitHub Actions control plane only |
-| federation | ActivityPub/WebFinger protocol primitives and serialization | Library; Main owns execution and identity |
+| federation | Portable ActivityPub/WebFinger protocol core and conformance | Independent, provider-neutral runtime is the target; current Main Worker execution is transitional |
 | cdn- | Media-origin compatibility, HTTP range, cache and playback conformance tests | Compatibility tooling; no canonical media store |
 | the-algorithm | Deterministic ranking logic, research and offline evaluation | No independent public ranking runtime |
 | communitynotes | Community context/notes methodology, scoring research and offline evaluation | Main owns notes and moderation state |
