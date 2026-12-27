@@ -36,3 +36,11 @@ The product's instance directory is deliberately limited to these 15 candidates.
 - No federation import job may copy remote media into Blogger. No CDN or VPS route may proxy or persist remote attachment bytes.
 - Profile rendering must expose the actor handle and instance domain, and provide a canonical actor link.
 - This repository supplies protocol and validation logic. It is not the product database, user-facing discovery directory, or media store.
+
+## Public directory references
+
+The shortlist was seeded from public instance activity snapshots and directory listings, not a static promise of uptime:
+- https://fedidb.org/
+- https://fediverse.observer/
+
+The Main Worker performs a fresh metadata reachability probe before showing a candidate as reachable in the UI.
