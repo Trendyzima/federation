@@ -15,7 +15,7 @@ The product's instance directory is deliberately limited to these 15 candidates.
 | hachyderm.io | North America | Mastodon |
 | mastodon.online | Global | Mastodon |
 | fosstodon.org | North America | Mastodon |
-| piaille.fr | Europe | Mastodon |
+| misskey.io | East Asia | Misskey |
 | social.vivaldi.net | Europe | Mastodon |
 | fedibird.com | Japan | Fedibird |
 | peertube900.pocketnet.app | Europe | PeerTube |
