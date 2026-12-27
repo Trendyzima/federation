@@ -41,6 +41,20 @@ The VPS worker is restricted to the explicitly bounded temporary video-feed stag
 
 `federated-content` is not part of the ten-repository architecture. The Data Centre repository participates as the tenth integrated organ for conformance and lifecycle checks only; it must not become a competing production runtime, identity authority, database owner or media origin.
  
+## GitHub + Cloudflare hybrid delivery boundary
+
+The protocol package remains runtime-neutral. The hybrid delivery implementation is owned by Main:
+
+- Main's D1 `federation_delivery_jobs` table is the durable outbox and sole delivery-state authority.
+- An optional Cloudflare Queue binding named `FEDERATION_DELIVERY_QUEUE` carries only a versioned wake-up hint; it never carries ActivityPub payloads, inbox URLs, member IDs, Blogger URLs, credentials or media bytes.
+- The Worker Queue consumer wakes the same atomic D1 dispatcher used by the existing scheduled recovery path. Queue and scheduled execution must share the same D1 conditional claim to prevent duplicate sends.
+- A Queue send failure cannot fail local publishing or discard the D1 outbox row. The scheduled dispatcher remains the recovery mechanism during Queue outages or quota exhaustion.
+- GitHub webhooks, Actions and repository dispatches coordinate repository contracts, CI, releases and metadata-only acknowledgments. They are not invoked for every ActivityPub recipient and are not the live delivery runtime.
+- No webhook endpoint is registered, replaced or overwritten by the protocol package. No separate federation service, database, identity authority or delivery queue is introduced here.
+- The Queue resource and Wrangler bindings are infrastructure prerequisites. Source code that accepts an optional binding does not prove that the Queue exists, is configured or is live.
+
+Acceptance must distinguish durable local acceptance, Queue wake-up, remote HTTP delivery and remote interoperability. A Queue acknowledgment is not proof that Mastodon accepted an activity. Only a verified 2xx response from the recipient inbox is recorded as successful delivery.
+
 ## Permanent identity and privacy contract
 
 - The main Testagram runtime is the sole owner of the permanent Testagram user ID and account lifecycle.
@@ -72,7 +86,7 @@ The VPS worker is restricted to the explicitly bounded temporary video-feed stag
 - The main runtime must attach only owner-verified Blogger media references. A local object URL, Gmail receipt, prepared video draft, or unverified provider response is never a publishable attachment. D1 stores lifecycle, ownership and media-reference metadata only; it does not store media bytes.
 - Testagram does not send raw file bytes through an undocumented Blogger REST upload endpoint. Mail2Blogger image ingestion and the Blogger video editor are the supported provider paths; the main runtime must not invent private editor endpoints, replay browser cookies or introduce a competing binary store.
 - This repository consumes media references as protocol data only. It must not fetch, copy, transform, cache permanently, or re-host Blogger media binaries.
-- Federation exports only verified public media attached to explicitly public posts. Private, followers-only, blocked, deleted, moderated, private-community or encrypted-only media must never be federated. For inbound public posts, the authoritative Testagram runtime may offer a member-initiated import of eligible attachments into that member's connected Blogger blog after explicit redistribution-rights confirmation. The federation protocol library remains metadata-only: it parses attachment type, mediaType, URL and attribution but never fetches, copies, transforms, caches or re-hosts binaries. The runtime enforces HTTPS-only remote URL validation, redirect rejection, bounded streaming, signature/MIME checks, owner/blog idempotency, and verified provider reconciliation. Imported copies retain original actor/object/media attribution and are not represented as the remote author's own Blogger assets. Unimported attachments remain remote references.
+- Federation exports only verified public media attached to explicitly public posts. Private, followers-only, blocked, deleted, moderated, private-community or encrypted-only media must never be federated. Inbound public attachments remain at their originating instance and are never imported or re-hosted by the Testagram runtime. The federation protocol library remains metadata-only: it parses attachment type, mediaType, URL and attribution but never fetches, copies, transforms, caches or re-hosts binaries. The runtime enforces HTTPS-only remote URL validation, redirect rejection, bounded streaming, signature/MIME checks, owner/blog idempotency, and verified provider reconciliation. Imported copies retain original actor/object/media attribution and are not represented as the remote author's own Blogger assets. Unimported attachments remain remote references.
 
 ## Interoperability baseline
 
@@ -119,24 +133,20 @@ Until those runtime checks pass, federation remains disabled in production.
 The ActivityPub profile preserves the immediate parent in each reply Note's `inReplyTo` field. A reply to a reply points to that reply's stable ActivityPub object ID; the main Testagram Worker separately stores the root conversation anchor in D1. This allows recursive conversation rendering without turning this repository into a persistence or runtime owner. Public visibility, account federation settings, blocks, moderation and Delete propagation continue to be enforced by the main runtime.
 
 
-## Inbound Fediverse media import (2026-12-13)
+## Remote Fediverse media references (v111)
 
-- Inbound media import is owned exclusively by the authoritative Testagram runtime in Trendyzima/blogger-and-GitHub-. This protocol package does not own media storage, provider credentials, D1 jobs, import UI or binary transfer.
-- A media attachment is eligible for public Blogger re-hosting only when its parent Note is public, current, non-deleted, non-moderated and not blocked for the importing member, and the member explicitly confirms redistribution rights.
-- The importing member's connected Blogger blog is the initial destination because the current media identity and Mail2Blogger grants are owner-scoped. The copy must retain source actor, object ID, canonical post URL and original media URL for attribution.
-- The protocol package must preserve ActivityPub attachment metadata without interpreting a public URL as a license or as proof that a binary is safe.
-- The runtime's currently verified automated Blogger binary path is limited to JPEG, PNG and GIF through Mail2Blogger. Video uses Blogger's native editor. Audio and documents require a separately approved Google-hosted provider integration and remain pending until that integration is verified.
-- Private messages, followers-only objects, private communities, encrypted attachments, deleted content and restricted media must never be copied into public Blogger storage.
-- Cloudflare must not be used as a permanent media host or binary cache. The authoritative Testagram Worker may provide a bounded, no-store delivery gateway for registered Blogger-hosted media, including byte-range video streaming. That gateway must reject unapproved hosts and redirects and must not persist media bytes in Cache API, R2, D1, KV or Durable Objects. The federation protocol library itself must not fetch, proxy, cache or re-host media binaries; D1 and other Cloudflare state stores may retain lifecycle metadata and provider references only.
-- Provider success is not inferred from Gmail acceptance. The runtime must reconcile the exact Blogger draft and verify the provider-hosted URL before marking an attachment imported.
+- Inbound remote-media import is disabled in the authoritative Testagram runtime. Retired import/status/complete endpoints return HTTP 410; no importer, background job, retry queue or reconciliation process may fetch remote attachment bytes or upload them to Blogger.
+- Remote ActivityPub attachments are preserved as exact canonical HTTPS references with source actor, object ID, canonical post URL and bounded descriptive metadata. This protocol package never fetches, copies, transforms, proxies, caches or re-hosts those binaries.
+- Rights confirmation does not create a media-copy exception. A member may follow, bookmark, quote or share the original remote post while preserving its canonical source and attribution; the binary remains on the originating server.
+- Private messages, followers-only objects, private communities, encrypted attachments, deleted content and restricted media must never be exposed as public attachments or copied into Blogger storage.
+- Cloudflare D1 may retain bounded actor/object/attachment metadata and delivery state only. The CDN is static-application-assets-only; neither it nor the VPS is a remote media origin or byte cache.
 
- 
 ## Mastodon media interoperability
 
 - Mastodon REST image, video, gifv and audio attachment metadata can be normalized to ActivityPub Image or Document objects without fetching binaries.
 - Inbound ActivityPub Create and Update Notes validate bounded attachment counts, HTTPS URLs, media MIME types and attachment names.
 - Public outbound Notes may include bounded HTTPS media references. The production runtime may export owner-verified public Blogger-hosted image/video references. Legacy, explicitly member-authorized external video links may be serialized as references only; they are not Testagram uploads or canonical media. Unverified, private, unlisted, deleted, blocked or non-embeddable YouTube videos are excluded.
-- Remote Mastodon media remains a source-attributed remote reference until the member explicitly confirms redistribution rights and the authoritative runtime verifies a copy on that member's Blogger blog.
+- Remote Mastodon and Misskey media remains a source-attributed canonical reference at the originating server. Redistribution-rights confirmation does not enable import or re-hosting.
 - Mastodon imports and exports use ActivityPub actor discovery, follows, signed Create/Update/Delete activities and the durable Testagram delivery queue. This protocol package does not become a separate runtime or store media bytes.
 
 
@@ -162,3 +172,13 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - The canonical display field is `avatar_url`; protocol code consumes it as current presentation metadata and must never maintain a separate member avatar store.
 - A profile edit preserves immutable actor identity and signing keys while updating the actor document `icon`. The authoritative runtime should deliver an ActivityStreams actor `Update` to accepted followers after a successful photo change.
 - Remote avatar references are not automatically downloaded or copied into a member's Blogger library. Profile-photo URLs must be HTTPS and obey the existing privacy and moderation boundaries.
+
+
+## Remote media storage and rendering boundary
+
+- Remote ActivityPub `Image`, `Video`, `Audio` and `Document` attachments remain origin-hosted by default.
+- Runtime persistence is limited to canonical HTTPS source references and bounded metadata: MIME type, attachment type, alt text/name, safe dimensions and blurhash where supplied. Do not persist remote media bytes in D1, KV, R2, Cache API, Durable Objects, a CDN proxy or a VPS staging store.
+- Inbox processing, actor discovery, feed reads and ordinary timeline rendering must never fetch remote media bytes. Media is requested directly by the viewer's browser only after an explicit action; send no referrer and never execute remote HTML or iframe attachments.
+- Keep the ActivityStreams wire representation standard. Do not wrap `attachment` objects in a Blueski-specific media envelope or rewrite their source URLs to a Blueski host.
+- No remote-media copy path is supported. A member can follow, bookmark or share the original post; the attachment remains at the remote origin and retains source attribution.
+- If the origin denies hotlinking, expires the URL or is unavailable, show a source-unavailable state and link to the canonical post where safe. Do not silently mirror the binary.

@@ -81,6 +81,10 @@ A portable, runtime-agnostic ActivityPub protocol package for Testagram; its cor
 - Main remains authoritative for member consent, local visibility, Blogger ownership, moderation and the decision to export a local object. The federation core handles remote ActivityPub protocol execution and remote activity lifecycle without making Cloudflare a required authority. A local member post is never silently made public by this package.
 - ActivityPub actor IDs are Testagram-owned and derived from the canonical Testagram origin and handle. They must not be derived from, keyed by, or changed with a member's Blogger blog ID; Blogger is a publishing/media destination, not the federation identity provider.
 
+## Hybrid delivery integration
+
+The main Blueski Worker remains the only production federation runtime. Its D1 outbox is authoritative; an optional Cloudflare Queue carries payload-free wake hints to the same D1-backed dispatcher, with the scheduled dispatcher retained as recovery. GitHub Actions coordinates cross-repository contracts and CI, not per-recipient ActivityPub delivery. See [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md) for the complete ownership and rollout rules. This library does not provision queues, register webhooks, own production routes or store delivery state.
+
 ## Protocol scope
 
 The package supplies ActivityPub serialization, parsing, validation, actor/Note/Create/Update/Follow helpers, legacy HTTP Signature verification, RFC9421 RSA/Ed25519 signing and verification primitives, and protocol conformance tests. The authoritative Worker integrates these primitives with account-owned actor identity, authenticated inbox/outbox and WebFinger routes, persistent follows and activity idempotency, moderation and visibility enforcement, SSRF-conscious remote fetches, queued delivery, retries and dead-letter handling. Federation remains member-opt-in and production activation is deliberately bounded: public WebFinger route ownership and live Mastodon/Misskey interoperability acceptance remain separate release gates, and DNS-rebinding defenses require independent validation. The package itself never owns those runtime routes, identities, storage or delivery jobs.
@@ -105,3 +109,8 @@ The protocol library can serialize an explicitly authorized external video refer
 
 
 See [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md) for the current ten-organ ownership and federation contract.
+
+
+## Remote federated media — reference-first
+
+Remote ActivityStreams attachments remain hosted by their originating instance. The runtime may retain canonical HTTPS attachment URLs and bounded descriptive metadata (media type, alt text/name, dimensions and blurhash), but ordinary inbox, discovery and feed paths must not download, proxy, cache or copy remote media bytes. The UI requests a remote resource only after an explicit viewer action and loads it directly from the origin. Images, video, audio and documents retain their standard ActivityStreams attachment semantics; no Blueski-only attachment envelope is added. A member-initiated, rights-confirmed import into that member's own Blogger blog is a separate opt-in operation, never an automatic fallback.
