@@ -658,7 +658,8 @@ export async function verifyFederationWebhook({ bodyBytes, secret, eventId, time
     const seconds = Number(timestamp), current = Math.floor(now / 1000);
     if (!Number.isSafeInteger(seconds) || !Number.isSafeInteger(current) || Math.abs(current - seconds) > toleranceSeconds) return { valid: false, reason: "stale_timestamp" };
     if (typeof signature !== "string" || !signature.startsWith("v1=")) return { valid: false, reason: "invalid_signature" };
-    const supplied = webhookUnhex(signature.slice(3));
+    let supplied;
+    try { supplied = webhookUnhex(signature.slice(3)); } catch { return { valid: false, reason: "invalid_signature" }; }
     const key = await crypto.subtle.importKey("raw", webhookUnhex(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
     const valid = await crypto.subtle.verify("HMAC", key, supplied, webhookMessage(seconds, eventId, body));
     return { valid, reason: valid ? "ok" : "signature_mismatch" };
