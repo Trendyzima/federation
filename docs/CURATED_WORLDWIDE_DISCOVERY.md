@@ -4,21 +4,21 @@ The product's instance directory is deliberately limited to these 15 candidates.
 
 | Instance | Region | Software family |
 |---|---|---|
-| mastodon.social | North America / global | Mastodon |
-| mastodon.world | Global | Mastodon |
-| mas.to | Europe | Mastodon |
-| fosstodon.org | North America | Mastodon |
-| hachyderm.io | North America | Mastodon |
-| infosec.exchange | North America | Mastodon |
-| social.vivaldi.net | Europe | Mastodon |
-| mstdn.jp | East Asia | Mastodon |
-| misskey.io | East Asia | Misskey |
-| misskey.design | East Asia | Misskey |
+| mastodon.social | Global | Mastodon |
 | pixelfed.social | Global | Pixelfed |
-| pixelfed.de | Europe | Pixelfed |
+| pixelfed.tokyo | East Asia | Pixelfed |
 | lemmy.world | Global | Lemmy |
-| peertube.social | Global | PeerTube |
-| mastodon.com.br | South America | Mastodon |
+| infosec.exchange | North America | Mastodon |
+| mstdn.jp | East Asia | Mastodon |
+| mstdn.social | Global | Mastodon |
+| mas.to | Europe | Mastodon |
+| hachyderm.io | North America | Mastodon |
+| mastodon.online | Global | Mastodon |
+| fosstodon.org | North America | Mastodon |
+| piaille.fr | Europe | Mastodon |
+| social.vivaldi.net | Europe | Mastodon |
+| fedibird.com | Japan | Fedibird |
+| peertube900.pocketnet.app | Europe | PeerTube |
 
 ## Runtime behavior
 
