@@ -7,7 +7,7 @@ The protocol library and conformance suite for ActivityPub, WebFinger, actor/obj
 **Boundary:** It is not a separately deployed social network or identity provider. Main owns actor identity, authorization, durable federation state and public execution.
 
 
-## Testagram's current ten-node fusion mesh (nine core repositories plus one supporting Data Centre node)
+## Ten integrated repositories
 
 This current contract supersedes older README references to six, seven or eight repositories and any conflicting historical deployment topology.
 
@@ -21,7 +21,8 @@ This current contract supersedes older README references to six, seven or eight 
 | cdn- | Media-origin compatibility, HTTP range, cache and playback conformance tests | Compatibility tooling; no canonical media store |
 | the-algorithm | Deterministic ranking logic, research and offline evaluation | No independent public ranking runtime |
 | communitynotes | Community context/notes methodology, scoring research and offline evaluation | Main owns notes and moderation state |
-| Testagram-backend- | Isolated temporary InstaBox video-discovery/validation worker and reusable ingestion logic | Optional bounded worker; not a second product backend |
+| Testagram-backend- | Isolated temporary video-feed ingestion/injection/staging worker | Optional bounded worker; not a second product backend |
+| Testagram-data-centre- | Cross-organ conformance, data lifecycle, retention, deletion, recovery and privacy-boundary checks | Supporting organ; no product runtime or identity authority |
 
 ### Unified video ingestion and delivery
 
@@ -31,7 +32,7 @@ The optional Instabox worker is a metadata-only ingestion lane for explicitly co
 2. Main authorizes a bounded job for that exact connected blog. The optional worker reads public Blogger feed metadata only; it cannot enumerate unrelated blogs or choose/override the member, blog or post binding.
 3. The worker returns bounded candidate metadata and a checksum. A candidate is not a verified video and cannot enter a public feed by itself.
 4. Main independently re-fetches the exact Blogger post using that member's own OAuth grant and verifies the ownership ledger, connected blog, public blog/profile, canonical URL, LIVE status and native Blogger video classification before D1 promotion.
-5. Cloudflare D1 is the durable metadata/queue authority. The VPS scratch spool is disposable and never contains media binaries, OAuth tokens, cookies, private posts or capability URLs. Blogger remains the canonical binary host; clients play directly from Blogger.
+5. Current-state distinction: Main currently runs its product Worker and D1-backed metadata/federation queue on Cloudflare. That is a transitional deployment fact, not the target federation architecture. The target federation core and durable remote-activity state must be provider-neutral and able to operate without Cloudflare; Cloudflare may supply edge routing, rate limits, safe metadata caching and optional payload-free wake signals, but must not be the federation authority or required durable source of truth. No independent federation runtime/storage cutover has been proven yet. The VPS scratch spool is disposable and never contains media binaries, OAuth tokens, cookies, private posts or capability URLs. Blogger remains the canonical binary host; clients play directly from Blogger.
 6. Main's stricter durable admission budget is six jobs per rolling hour and a 30-minute per-blog cooldown. The D1 candidate queue is capped at 500 pending rows with a four-hour TTL; verification batches are limited to 10 candidates, concurrency five and five-second requests. The worker-side ceiling is 12 jobs/hour and a 15-minute per-blog cooldown.
 7. If the worker sleeps, restarts, reaches quota or is unavailable, previously verified D1 feed entries and direct Blogger playback continue. Only new ingestion is deferred. Actions Rank evaluates contracts and ranking quality; it is not a production ingestion runtime.
 
@@ -62,31 +63,22 @@ Prove duplicate-safe discovery; Main-side ownership and visibility enforcement; 
 > **Repository tag: `TESTAGRAM-FEDERATION`** — ActivityPub protocol primitives, serialization, parsing and conformance tests only. Production identity, persistence, inbox/outbox routes and delivery remain in `Trendyzima/blogger-and-GitHub-`.
 
 
-## Historical six-repository baseline (superseded by the ten-node fusion mesh)
+## Historical repository inventories
 
-The owner-directed integration set is exactly:
+Older six-repository inventories are retained only in [docs/SIX_REPOSITORY_INTEGRATION.md](docs/SIX_REPOSITORY_INTEGRATION.md) as audit artifacts. They are superseded by the ten-repository table above and [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md). Do not use six-, seven-, eight- or nine-repository lists as the current integration baseline.
 
-1. **[Trendyzima/blogger-and-GitHub-](https://github.com/Trendyzima/blogger-and-GitHub-) — `TESTAGRAM-MAIN`:** sole production application, Worker/D1, member identity, authorization, Blogger publishing, media ownership and deployment authority.
-2. **[Trendyzima/testagram-flutter-client-](https://github.com/Trendyzima/testagram-flutter-client-) — `TESTAGRAM-FLUTTER`:** native client and playback; consumes Main's public API only.
-3. **[Trendyzima/testagram-api](https://github.com/Trendyzima/testagram-api) — `TESTAGRAM-API-CONTRACTS`:** versioned schemas, OpenAPI and SDK compatibility; no runtime.
-4. **[Trendyzima/actions-rank](https://github.com/Trendyzima/actions-rank) — `TESTAGRAM-ACTIONS-RANK`:** immutable pins and CI only.
-5. **[Trendyzima/federation](https://github.com/Trendyzima/federation) — `TESTAGRAM-FEDERATION`:** this ActivityPub protocol package only.
-6. **[Trendyzima/cdn-](https://github.com/Trendyzima/cdn-) — `TESTAGRAM-CDN-COMPAT`:** Blogger-origin compatibility fixtures only; not a deployed media service.
-
-This repository is not a separate API, VPS service, member database, identity provider or production federation runtime. Main alone owns production domains, Worker/D1, identity, authorization, inbox/outbox routes, persistence, moderation and delivery execution. Actions Rank never becomes a second runtime. API is a contract control plane. CDN is compatibility-only.
-
-Blogger remains each member's canonical public media host. Federation may serialize verified public Blogger media references and attribution, but it never fetches, copies, transforms, caches or re-hosts media binaries. Private, encrypted, followers-only and private-community media must not be exported as public Blogger URLs.
+Blogger remains each member's canonical public media host. Federation carries virtual, attributed references to eligible public remote media; it does not fetch, copy, transform, cache or re-host media binaries. Private, followers-only, encrypted and private-community media must not be exported as public Blogger URLs.
 
 Before repository operations, verify the exact owner/name, default branch and commit. Inspect complete diffs and current-base CI before merging. Never infer production deployment from CI success or modify production secrets from this repository.
 
-A reusable, Cloudflare-Workers-compatible ActivityPub protocol package for Testagram.
+A portable, runtime-agnostic ActivityPub protocol package for Testagram; its core must not depend on Cloudflare Workers or Cloudflare durable storage.
 
 ## Ownership boundary
 
-- `blogger-and-GitHub-` remains the sole authoritative Testagram production runtime and owns member identity, canonical posts, moderation, D1 persistence, feed ranking, and production routes.
-- This repository contains protocol primitives, validation, interoperability fixtures, and conformance tests. It is **not** a separately deployed API, VPS service, member database, or identity provider.
+- `blogger-and-GitHub-` remains the product frontend and current production application runtime. It owns member identity, canonical local posts, moderation, Blogger ownership and local authorization. Its current Worker/D1 federation persistence is transitional; it must not define the target federation core or require Cloudflare for federation continuity.
+- This repository contains portable protocol primitives, validation, interoperability fixtures and conformance tests. It does not own member identity or local product records. The intended federation core must remain provider-neutral and be independently operable without Cloudflare; no independent runtime has been deployed or verified yet.
 - `actions-rank` remains GitHub-Actions-only orchestration and repository contract validation.
-- The main runtime decides which Testagram objects are public and eligible for federation. A local member post is never silently made public by this package.
+- Main remains authoritative for member consent, local visibility, Blogger ownership, moderation and the decision to export a local object. The federation core handles remote ActivityPub protocol execution and remote activity lifecycle without making Cloudflare a required authority. A local member post is never silently made public by this package.
 - ActivityPub actor IDs are Testagram-owned and derived from the canonical Testagram origin and handle. They must not be derived from, keyed by, or changed with a member's Blogger blog ID; Blogger is a publishing/media destination, not the federation identity provider.
 
 ## Protocol scope
