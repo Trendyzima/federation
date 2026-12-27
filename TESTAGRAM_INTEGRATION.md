@@ -6,7 +6,7 @@ This repository owns ActivityPub/WebFinger protocol primitives and conformance f
 
 Testagram's canonical integration baseline is ten repositories. `Trendyzima/Testagram-data-centre-` is a supporting data-lifecycle/retention/deletion/recovery/privacy/resource-boundary organ within that ten-repository baseline, not an eleventh repository or a product runtime, public API, identity authority, independent database or media origin.
 
-The nine core repositories are:
+The ten integrated repositories are:
 
 | Repository | Responsibility | Runtime boundary |
 |---|---|---|
