@@ -174,3 +174,13 @@ The ActivityPub profile preserves the immediate parent in each reply Note's `inR
 - The canonical display field is `avatar_url`; protocol code consumes it as current presentation metadata and must never maintain a separate member avatar store.
 - A profile edit preserves immutable actor identity and signing keys while updating the actor document `icon`. The authoritative runtime should deliver an ActivityStreams actor `Update` to accepted followers after a successful photo change.
 - Remote avatar references are not automatically downloaded or copied into a member's Blogger library. Profile-photo URLs must be HTTPS and obey the existing privacy and moderation boundaries.
+
+
+## Remote media storage and rendering boundary
+
+- Remote ActivityPub `Image`, `Video`, `Audio` and `Document` attachments remain origin-hosted by default.
+- Runtime persistence is limited to canonical HTTPS source references and bounded metadata: MIME type, attachment type, alt text/name, safe dimensions and blurhash where supplied. Do not persist remote media bytes in D1, KV, R2, Cache API, Durable Objects, a CDN proxy or a VPS staging store.
+- Inbox processing, actor discovery, feed reads and ordinary timeline rendering must never fetch remote media bytes. Media is requested directly by the viewer's browser only after an explicit action; send no referrer and never execute remote HTML or iframe attachments.
+- Keep the ActivityStreams wire representation standard. Do not wrap `attachment` objects in a Blueski-specific media envelope or rewrite their source URLs to a Blueski host.
+- A member may explicitly request a rights-confirmed copy into that member's own Blogger blog. The copy must retain source attribution and member ownership. This is not automatic, not a default path and not a replacement origin for the remote object.
+- If the origin denies hotlinking, expires the URL or is unavailable, show a source-unavailable state and link to the canonical post where safe. Do not silently mirror the binary.
