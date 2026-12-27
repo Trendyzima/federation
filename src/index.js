@@ -606,7 +606,7 @@ function validateFederationWebhookData(data) {
     if (key === "recipient_count") {
       if (!Number.isInteger(value) || value < 0 || value > 1000000) throw new TypeError("Invalid federation webhook recipient count");
     } else if (typeof value === "string") {
-      if (!value.length || value.length > 2048 || /(?:bearer\s|token=|password=|-----BEGIN|@)/i.test(value)) throw new TypeError("Unsafe federation webhook data value");
+      if (!value.length || value.length > 2048 || /(?:bearer\s|token=|password=|-----BEGIN)/i.test(value)) throw new TypeError("Unsafe federation webhook data value");
     } else {
       throw new TypeError("Invalid federation webhook data value");
     }
