@@ -53,3 +53,18 @@ export function parseAtprotoUri(value: string): { uri: string; authority: string
 export function normalizeAtprotoLabel(value: unknown, now?: number): { ver: 1; src: string; uri: string; val: string; cts: string; cid?: string; neg?: true; exp?: string; expired?: boolean };
 export function normalizeAtprotoFeedGenerator(value: unknown): { uri: string; did: string; serviceEndpoint: string; displayName: string; description: string };
 export function normalizeAtprotoModerationPreferences(value: unknown): { labelers: string[]; mutedAccounts: string[]; blockedAccounts: string[] };
+
+
+export interface FederationWebhookEnvelope {
+  version: 1;
+  id: string;
+  producer: string;
+  type: "federation.activity.accepted" | "federation.delivery.delivered" | "federation.delivery.retrying" | "federation.delivery.dead" | "federation.actor.updated" | "federation.relationship.changed" | "federation.object.published" | "federation.object.deleted";
+  created_at: string;
+  data: Record<string, string | number>;
+}
+export function validateFederationWebhookEnvelope(value: unknown): FederationWebhookEnvelope;
+export function buildFederationWebhookEnvelope(input: { id: string; producer: string; type: FederationWebhookEnvelope["type"]; createdAt?: string; data: Record<string, string | number> }): FederationWebhookEnvelope;
+export function deriveFederationWebhookSecret(input: { rootSecret: string; consumerId: string }): Promise<string>;
+export function signFederationWebhook(input: { bodyBytes: ArrayBuffer | Uint8Array; secret: string; eventId: string; timestamp?: number }): Promise<{ timestamp: string; eventId: string; signature: string }>;
+export function verifyFederationWebhook(input: { bodyBytes: ArrayBuffer | Uint8Array; secret: string; eventId: string; timestamp: string | number; signature: string; now?: number; toleranceSeconds?: number }): Promise<{ valid: boolean; reason: string }>;
