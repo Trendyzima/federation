@@ -557,3 +557,140 @@ export async function signHttpMessageRequest({url,method="POST",bodyBytes=new Ui
   return {...(includeDigest?{contentDigest}:{}),signatureInput:`sig1=${signatureParams}`,signature:`sig1=:${signatureValue}:`};
 }
 export { normalizeAtprotoDid, normalizeAtprotoHandle, parseAtprotoUri, normalizeAtprotoLabel, normalizeAtprotoFeedGenerator, normalizeAtprotoModerationPreferences } from "./atproto.js";
+
+// Blueski's internal webhook envelope is deliberately separate from ActivityPub.
+// Remote Fediverse servers still receive standard ActivityPub JSON over signed HTTP.
+const FEDERATION_WEBHOOK_TYPES = new Set([
+  "federation.activity.accepted",
+  "federation.delivery.delivered",
+  "federation.delivery.retrying",
+  "federation.delivery.dead",
+  "federation.actor.updated",
+  "federation.relationship.changed",
+  "federation.object.published",
+  "federation.object.deleted"
+]);
+const FEDERATION_WEBHOOK_DATA_KEYS = new Set([
+  "activity_id", "actor_id", "object_id", "delivery_id", "recipient_count",
+  "status", "reason_code", "trace_id", "remote_domain_hash"
+]);
+const FEDERATION_WEBHOOK_MAX_BYTES = 16 * 1024;
+const FEDERATION_WEBHOOK_CLOCK_SKEW_SECONDS = 300;
+
+function webhookBytes(value) {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  throw new TypeError("Webhook body must be raw bytes");
+}
+function webhookHex(bytes) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function webhookUnhex(value) {
+  if (typeof value !== "string" || !/^(?:[a-f0-9]{2}){32}$/i.test(value)) throw new TypeError("Invalid webhook signature");
+  return Uint8Array.from(value.match(/../g), pair => parseInt(pair, 16));
+}
+function webhookMessage(timestamp, eventId, bodyBytes) {
+  const prefix = new TextEncoder().encode(String(timestamp) + "." + eventId + ".");
+  const message = new Uint8Array(prefix.length + bodyBytes.length);
+  message.set(prefix, 0);
+  message.set(bodyBytes, prefix.length);
+  return message;
+}
+function validateFederationWebhookData(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new TypeError("Invalid federation webhook data");
+  const entries = Object.entries(data);
+  if (!entries.length || entries.length > 9) throw new TypeError("Invalid federation webhook data fields");
+  for (const [key, value] of entries) {
+    if (!FEDERATION_WEBHOOK_DATA_KEYS.has(key)) throw new TypeError("Unsupported federation webhook data field");
+    if (key === "recipient_count") {
+      if (!Number.isInteger(value) || value < 0 || value > 1000000) throw new TypeError("Invalid federation webhook recipient count");
+    } else if (typeof value === "string") {
+      if (!value.length || value.length > 2048 || /(?:bearer\\s|token=|password=|-----BEGIN)/i.test(value)) throw new TypeError("Unsafe federation webhook data value");
+      if (["activity_id", "actor_id", "object_id"].includes(key)) requireHttpsUrl(value, "federation webhook reference");
+      if (key === "remote_domain_hash" && !/^[a-f0-9]{64}$/.test(value)) throw new TypeError("Invalid federation webhook domain hash");
+      if (key === "status" && !["accepted", "pending", "delivered", "retrying", "dead", "rejected"].includes(value)) throw new TypeError("Invalid federation webhook status");
+      if (key === "reason_code" && !/^[a-z0-9._-]{1,128}$/.test(value)) throw new TypeError("Invalid federation webhook reason code");
+      if (key === "trace_id" && !/^[a-zA-Z0-9._:-]{1,128}$/.test(value)) throw new TypeError("Invalid federation webhook trace ID");
+    } else {
+      throw new TypeError("Invalid federation webhook data value");
+    }
+  }
+  return data;
+}
+export function validateFederationWebhookEnvelope(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid federation webhook envelope");
+  const keys = Object.keys(value).sort().join(",");
+  if (keys !== "created_at,data,id,producer,type,version") throw new TypeError("Unexpected federation webhook envelope fields");
+  if (value.version !== 1) throw new TypeError("Unsupported federation webhook version");
+  if (typeof value.id !== "string" || !/^evt_[a-f0-9]{32}$/.test(value.id)) throw new TypeError("Invalid federation webhook event ID");
+  if (typeof value.producer !== "string" || !/^[a-z0-9][a-z0-9._-]{1,63}$/.test(value.producer)) throw new TypeError("Invalid federation webhook producer");
+  if (!FEDERATION_WEBHOOK_TYPES.has(value.type)) throw new TypeError("Unsupported federation webhook event type");
+  if (typeof value.created_at !== "string" || !Number.isFinite(Date.parse(value.created_at)) || new Date(value.created_at).toISOString() !== value.created_at) {
+    throw new TypeError("Invalid federation webhook creation timestamp");
+  }
+  validateFederationWebhookData(value.data);
+  return value;
+}
+export function buildFederationWebhookEnvelope({ id, producer, type, createdAt = new Date().toISOString(), data }) {
+  const envelope = { version: 1, id, producer, type, created_at: createdAt, data };
+  return validateFederationWebhookEnvelope(envelope);
+}
+export async function deriveFederationWebhookSecret({ rootSecret, consumerId }) {
+  if (typeof rootSecret !== "string" || rootSecret.length < 32 || rootSecret.length > 4096) throw new TypeError("Invalid webhook root secret");
+  if (typeof consumerId !== "string" || !/^[a-z0-9][a-z0-9._-]{1,63}$/.test(consumerId)) throw new TypeError("Invalid webhook consumer ID");
+  const rootKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(rootSecret), "HKDF", false, ["deriveBits"]);
+  const salt = new TextEncoder().encode("blueski:federation:webhooks:v1");
+  const info = new TextEncoder().encode("consumer:" + consumerId);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, rootKey, 256));
+  return webhookHex(bits);
+}
+export async function signFederationWebhook({ bodyBytes, secret, eventId, timestamp = Math.floor(Date.now() / 1000) }) {
+  const body = webhookBytes(bodyBytes);
+  if (body.byteLength > FEDERATION_WEBHOOK_MAX_BYTES) throw new TypeError("Federation webhook body is too large");
+  if (typeof secret !== "string" || !/^(?:[a-f0-9]{2}){32}$/i.test(secret)) throw new TypeError("Invalid federation webhook signing secret");
+  if (typeof eventId !== "string" || !/^evt_[a-f0-9]{32}$/.test(eventId)) throw new TypeError("Invalid federation webhook event ID");
+  if (!Number.isSafeInteger(timestamp) || timestamp < 1) throw new TypeError("Invalid federation webhook timestamp");
+  const key = await crypto.subtle.importKey("raw", webhookUnhex(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, webhookMessage(timestamp, eventId, body)));
+  return { timestamp: String(timestamp), eventId, signature: "v1=" + webhookHex(signature) };
+}
+export async function verifyFederationWebhook({ bodyBytes, secret, eventId, timestamp, signature, now = Date.now(), toleranceSeconds = FEDERATION_WEBHOOK_CLOCK_SKEW_SECONDS }) {
+  try {
+    const body = webhookBytes(bodyBytes);
+    if (body.byteLength > FEDERATION_WEBHOOK_MAX_BYTES || typeof secret !== "string" || !/^(?:[a-f0-9]{2}){32}$/i.test(secret)) return { valid: false, reason: "invalid_input" };
+    if (!Number.isSafeInteger(toleranceSeconds) || toleranceSeconds < 0 || toleranceSeconds > FEDERATION_WEBHOOK_CLOCK_SKEW_SECONDS) return { valid: false, reason: "invalid_input" };
+    if (typeof eventId !== "string" || !/^evt_[a-f0-9]{32}$/.test(eventId) || !/^[1-9][0-9]{0,11}$/.test(String(timestamp))) return { valid: false, reason: "invalid_headers" };
+    const seconds = Number(timestamp), current = Math.floor(now / 1000);
+    if (!Number.isSafeInteger(seconds) || !Number.isSafeInteger(current) || Math.abs(current - seconds) > toleranceSeconds) return { valid: false, reason: "stale_timestamp" };
+    if (typeof signature !== "string" || !signature.startsWith("v1=")) return { valid: false, reason: "invalid_signature" };
+    let supplied;
+    try { supplied = webhookUnhex(signature.slice(3)); } catch { return { valid: false, reason: "invalid_signature" }; }
+    const key = await crypto.subtle.importKey("raw", webhookUnhex(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("HMAC", key, supplied, webhookMessage(seconds, eventId, body));
+    return { valid, reason: valid ? "ok" : "signature_mismatch" };
+  } catch {
+    return { valid: false, reason: "invalid_input" };
+  }
+}
+
+export async function verifyFederationWebhookRequest({ bodyBytes, secret, headers, now = Date.now(), toleranceSeconds = FEDERATION_WEBHOOK_CLOCK_SKEW_SECONDS }) {
+  try {
+    const body = webhookBytes(bodyBytes);
+    if (body.byteLength > FEDERATION_WEBHOOK_MAX_BYTES) return { valid: false, reason: "body_too_large" };
+    if (!headers || typeof headers.get !== "function") return { valid: false, reason: "invalid_headers" };
+    const eventId = headers.get("X-Blueski-Event-Id") || "";
+    const timestamp = headers.get("X-Blueski-Webhook-Timestamp") || "";
+    const signature = headers.get("X-Blueski-Webhook-Signature") || "";
+    let envelope;
+    try {
+      envelope = validateFederationWebhookEnvelope(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body)));
+    } catch {
+      return { valid: false, reason: "invalid_envelope" };
+    }
+    if (envelope.id !== eventId) return { valid: false, reason: "event_id_mismatch" };
+    const result = await verifyFederationWebhook({ bodyBytes: body, secret, eventId, timestamp, signature, now, toleranceSeconds });
+    return result.valid ? { ...result, envelope } : result;
+  } catch {
+    return { valid: false, reason: "invalid_input" };
+  }
+}
