@@ -5,7 +5,8 @@ import {
   deriveFederationWebhookSecret,
   signFederationWebhook,
   validateFederationWebhookEnvelope,
-  verifyFederationWebhook
+  verifyFederationWebhook,
+  verifyFederationWebhookRequest
 } from "../src/index.js";
 
 const rootSecret = "blueski-root-secret-for-tests-only-0123456789";
@@ -72,6 +73,22 @@ test("rejects body tampering, wrong consumer keys and stale timestamps", async (
   assert.equal((await verifyFederationWebhook({ bodyBytes: changed, secret, eventId, timestamp, signature: signed.signature, now })).reason, "signature_mismatch");
   assert.equal((await verifyFederationWebhook({ bodyBytes: body, secret: otherSecret, eventId, timestamp, signature: signed.signature, now })).reason, "signature_mismatch");
   assert.equal((await verifyFederationWebhook({ bodyBytes: body, secret, eventId, timestamp, signature: signed.signature, now: now + 600000 })).reason, "stale_timestamp");
+});
+
+test("verifies a complete request and binds the signed event ID to the envelope", async () => {
+  const secret = await deriveFederationWebhookSecret({ rootSecret, consumerId: "actions-rank" });
+  const body = new TextEncoder().encode(JSON.stringify(sampleEnvelope()));
+  const signed = await signFederationWebhook({ bodyBytes: body, secret, eventId, timestamp });
+  const headers = new Headers({
+    "X-Blueski-Event-Id": signed.eventId,
+    "X-Blueski-Webhook-Timestamp": signed.timestamp,
+    "X-Blueski-Webhook-Signature": signed.signature
+  });
+  const result = await verifyFederationWebhookRequest({ bodyBytes: body, secret, headers, now });
+  assert.equal(result.valid, true);
+  assert.equal(result.envelope.id, eventId);
+  headers.set("X-Blueski-Event-Id", "evt_ffffffffffffffffffffffffffffffff");
+  assert.equal((await verifyFederationWebhookRequest({ bodyBytes: body, secret, headers, now })).reason, "event_id_mismatch");
 });
 
 test("rejects malformed identifiers, signatures and oversized webhook bodies", async () => {
