@@ -659,6 +659,7 @@ export async function verifyFederationWebhook({ bodyBytes, secret, eventId, time
   try {
     const body = webhookBytes(bodyBytes);
     if (body.byteLength > FEDERATION_WEBHOOK_MAX_BYTES || typeof secret !== "string" || !/^(?:[a-f0-9]{2}){32}$/i.test(secret)) return { valid: false, reason: "invalid_input" };
+    if (!Number.isSafeInteger(toleranceSeconds) || toleranceSeconds < 0 || toleranceSeconds > FEDERATION_WEBHOOK_CLOCK_SKEW_SECONDS) return { valid: false, reason: "invalid_input" };
     if (typeof eventId !== "string" || !/^evt_[a-f0-9]{32}$/.test(eventId) || !/^[1-9][0-9]{0,11}$/.test(String(timestamp))) return { valid: false, reason: "invalid_headers" };
     const seconds = Number(timestamp), current = Math.floor(now / 1000);
     if (!Number.isSafeInteger(seconds) || !Number.isSafeInteger(current) || Math.abs(current - seconds) > toleranceSeconds) return { valid: false, reason: "stale_timestamp" };
