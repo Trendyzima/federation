@@ -11,9 +11,11 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 | Member identity, login, username and profile ownership | `blogger-and-GitHub-` |
 | Canonical member/editorial posts and visibility | `blogger-and-GitHub-` |
 | Moderation, blocks, reports and deletion | `blogger-and-GitHub-` |
-| D1 schema, persistence, inbox/outbox HTTP routes | `blogger-and-GitHub-` |
+| Local account/profile/post state, member consent, moderation and Blogger ownership | `blogger-and-GitHub-` |
+| Current D1-backed federation routes and queue | Main Worker (transitional implementation only) |
+| Remote ActivityPub inbox/outbox, remote activity lifecycle and delivery | Provider-neutral federation core (target; not yet independently deployed) |
 | Feed ranking and member personalization | `blogger-and-GitHub-` |
-| ActivityPub serialization, parsing and protocol conformance | `federation` |
+| Portable ActivityPub/WebFinger protocol core, parsing, validation and conformance | `federation` (independent runtime not yet deployed) |
 | Scheduled repository checks and organic editorial orchestration | `actions-rank` |
 
 ## Ten-repository integration boundary
@@ -26,14 +28,14 @@ The canonical Blueski/Testagram platform comprises exactly these ten integrated 
 | `Trendyzima/testagram-flutter-client-` | Android client consuming reviewed Main APIs | Client only |
 | `Trendyzima/testagram-api` | OpenAPI, schemas, SDKs, route inventory and compatibility contracts | Contract authority; no runtime |
 | `Trendyzima/actions-rank` | Cross-repository CI, integration orchestration and offline ranking evaluation | Automation/control plane only |
-| `Trendyzima/federation` | ActivityPub/WebFinger protocol primitives and conformance tests | Protocol library only |
+| `Trendyzima/federation` | Portable ActivityPub/WebFinger protocol core, remote activity lifecycle contracts and conformance tests | Protocol core; independent runtime not yet deployed |
 | `Trendyzima/cdn-` | Blogger-origin media compatibility and delivery fixtures | Compatibility tooling only; no permanent media origin |
 | `Trendyzima/the-algorithm` | Ranking research and deterministic offline components | Research/evaluation only |
 | `Trendyzima/communitynotes` | Community Notes research, scoring and offline evaluation | Research/evaluation only; Main owns product records |
 | `Trendyzima/Testagram-backend-` | Bounded temporary video-feed ingestion/injection/staging worker | Restricted staging role only; never a competing general backend |
 | `Trendyzima/Testagram-data-centre-` | Cross-organ conformance, data-lifecycle, retention, recovery and privacy-boundary checks | Supporting conformance organ; no product runtime, identity authority or media origin |
 
-The production webapp/runtime and public domains are owned by Main: `https://blueski.top`, `https://www.blueski.top`, and `https://api.blueski.top`. Cloudflare is the durable platform/backend layer. Each member publishes through their own connected Blogger blog; no central Blogger publishing account may replace per-member ownership.
+The product webapp and public domains are owned by Main: `https://blueski.top`, `https://www.blueski.top`, and `https://api.blueski.top`. Each member publishes through their own connected Blogger blog; no central Blogger publishing account may replace per-member ownership. **Cloudflare is supporting infrastructure, not the federation core or its durable authority.** The current Main Worker/D1 deployment still hosts federation routes and a D1-backed outbox; this is transitional and must not be described as the target. The target is a provider-neutral federation core and independently durable remote-activity store that continue operating if Cloudflare Workers, Queues or D1 are unavailable. Cloudflare may provide edge routing, rate limiting, safe metadata caching and optional payload-free wake signals. This independent runtime/storage cutover has not yet been deployed or verified.
 
 The VPS worker is restricted to the explicitly bounded temporary video-feed staging role. It is not the permanent media origin, identity authority, database owner, public API, general-purpose backend, or CI runner. Temporary staging data must expire and be reclaimed within the approved short retention window; Main remains authoritative and must continue operating when the worker is unavailable. Blogger remains the durable binary host for member-owned media.
 
