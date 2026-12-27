@@ -2,7 +2,7 @@
 
 This file is retained only as an audit artifact. Its six-repository allowlist and deployment assumptions are obsolete and must not be used for current planning, implementation, CI acceptance or production decisions.
 
-The current owner-directed architecture contains nine integrated repositories, with `Trendyzima/blogger-and-GitHub-` as the sole product/runtime and production authority. Federation remains a protocol-only library. The current contract is maintained in [NINE_REPOSITORY_INTEGRATION.md](NINE_REPOSITORY_INTEGRATION.md) and the authoritative ownership document in Main.
+The current canonical architecture contains ten integrated repositories, as documented in [INTEGRATION_CONTRACT.md](../INTEGRATION_CONTRACT.md). Main owns member identity, local product data and Blogger ownership. The current Cloudflare Worker/D1 federation route and queue are transitional; the target federation core and remote-activity store must be provider-neutral and independently operable without Cloudflare. This historical six-repository document must not be used as the current baseline.
 
 Current production domains are `blueski.top`, `www.blueski.top` and `api.blueski.top`. Blogger remains each member's own publishing and durable public-media origin. The optional Instabox VPS lane is metadata-only, bounded to a four-hour maximum scratch TTL, and is not required for federation, feeds or playback.
 
