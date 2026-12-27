@@ -14,7 +14,7 @@ The reconciliation preserves the current implementation and records superseded b
 - This repository owns only reusable ActivityPub protocol primitives, serialization/parsing, signature helpers, validation, fixtures and conformance tests.
 - `Trendyzima/actions-rank` owns cross-repository CI contracts and immutable source pins only.
 - Blogger publishing and media ownership remain member-owned in Main; this package handles metadata and protocol representation only.
-- Federation's current Worker integration uses the API origin `https://api.flixnet.testagram.site` for immutable actor URLs. The public `testagram.site` WebFinger handle/route is a separate alias/handoff gate. Do not change the actor origin or public route ownership based on an older branch document.
+- Historical note: the Worker once used `api.flixnet.testagram.site` and `testagram.site`; those origins are superseded. Current actor, inbox, outbox and WebFinger identifiers use `api.blueski.top`, with human-facing profiles and canonical posts on `blueski.top`.
 
 ## Branches already behind main
 
