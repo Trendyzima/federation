@@ -73,6 +73,7 @@ test("rejects body tampering, wrong consumer keys and stale timestamps", async (
   assert.equal((await verifyFederationWebhook({ bodyBytes: changed, secret, eventId, timestamp, signature: signed.signature, now })).reason, "signature_mismatch");
   assert.equal((await verifyFederationWebhook({ bodyBytes: body, secret: otherSecret, eventId, timestamp, signature: signed.signature, now })).reason, "signature_mismatch");
   assert.equal((await verifyFederationWebhook({ bodyBytes: body, secret, eventId, timestamp, signature: signed.signature, now: now + 600000 })).reason, "stale_timestamp");
+  assert.equal((await verifyFederationWebhook({ bodyBytes: body, secret, eventId, timestamp, signature: signed.signature, now, toleranceSeconds: 301 })).reason, "invalid_input");
 });
 
 test("verifies a complete request and binds the signed event ID to the envelope", async () => {
