@@ -6,7 +6,7 @@
 
 | Repository | Responsibility | Runtime boundary |
 |---|---|---|
-| `Trendyzima/blogger-and-GitHub-` | Product frontend, Cloudflare Worker/D1, identity, authorization, social graph, publishing, feeds, media ownership, federation routes and production release | Sole production runtime |
+| `Trendyzima/blogger-and-GitHub-` | Product frontend and current production runtime; local identity, authorization, publishing, feeds, Blogger ownership and product release | Sole product runtime; current Worker/D1 federation path is transitional |
 | `Trendyzima/testagram-flutter-client-` | Android client and native playback | Client only; consumes Main APIs |
 | `Trendyzima/testagram-api` | OpenAPI, schemas, SDKs, route registry and compatibility contracts | Contract authority; no runtime |
 | `Trendyzima/actions-rank` | Cross-repository CI, immutable source pins and offline ranking evaluation | GitHub Actions only |
