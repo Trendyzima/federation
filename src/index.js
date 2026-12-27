@@ -667,3 +667,25 @@ export async function verifyFederationWebhook({ bodyBytes, secret, eventId, time
     return { valid: false, reason: "invalid_input" };
   }
 }
+
+export async function verifyFederationWebhookRequest({ bodyBytes, secret, headers, now = Date.now(), toleranceSeconds = FEDERATION_WEBHOOK_CLOCK_SKEW_SECONDS }) {
+  try {
+    const body = webhookBytes(bodyBytes);
+    if (body.byteLength > FEDERATION_WEBHOOK_MAX_BYTES) return { valid: false, reason: "body_too_large" };
+    if (!headers || typeof headers.get !== "function") return { valid: false, reason: "invalid_headers" };
+    const eventId = headers.get("X-Blueski-Event-Id") || "";
+    const timestamp = headers.get("X-Blueski-Webhook-Timestamp") || "";
+    const signature = headers.get("X-Blueski-Webhook-Signature") || "";
+    let envelope;
+    try {
+      envelope = validateFederationWebhookEnvelope(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body)));
+    } catch {
+      return { valid: false, reason: "invalid_envelope" };
+    }
+    if (envelope.id !== eventId) return { valid: false, reason: "event_id_mismatch" };
+    const result = await verifyFederationWebhook({ bodyBytes: body, secret, eventId, timestamp, signature, now, toleranceSeconds });
+    return result.valid ? { ...result, envelope } : result;
+  } catch {
+    return { valid: false, reason: "invalid_input" };
+  }
+}
