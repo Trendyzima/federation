@@ -117,3 +117,8 @@ The protocol library can serialize an explicitly authorized external video refer
 
 
 See [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md) for the current ten-organ ownership and federation contract.
+
+
+## Remote federated media — reference-first
+
+Remote ActivityStreams attachments remain hosted by their originating instance. The runtime may retain canonical HTTPS attachment URLs and bounded descriptive metadata (media type, alt text/name, dimensions and blurhash), but ordinary inbox, discovery and feed paths must not download, proxy, cache or copy remote media bytes. The UI requests a remote resource only after an explicit viewer action and loads it directly from the origin. Images, video, audio and documents retain their standard ActivityStreams attachment semantics; no Blueski-only attachment envelope is added. A member-initiated, rights-confirmed import into that member's own Blogger blog is a separate opt-in operation, never an automatic fallback.
