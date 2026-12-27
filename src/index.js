@@ -606,7 +606,12 @@ function validateFederationWebhookData(data) {
     if (key === "recipient_count") {
       if (!Number.isInteger(value) || value < 0 || value > 1000000) throw new TypeError("Invalid federation webhook recipient count");
     } else if (typeof value === "string") {
-      if (!value.length || value.length > 2048 || /(?:bearer\s|token=|password=|-----BEGIN)/i.test(value)) throw new TypeError("Unsafe federation webhook data value");
+      if (!value.length || value.length > 2048 || /(?:bearer\\s|token=|password=|-----BEGIN)/i.test(value)) throw new TypeError("Unsafe federation webhook data value");
+      if (["activity_id", "actor_id", "object_id"].includes(key)) requireHttpsUrl(value, "federation webhook reference");
+      if (key === "remote_domain_hash" && !/^[a-f0-9]{64}$/.test(value)) throw new TypeError("Invalid federation webhook domain hash");
+      if (key === "status" && !["accepted", "pending", "delivered", "retrying", "dead", "rejected"].includes(value)) throw new TypeError("Invalid federation webhook status");
+      if (key === "reason_code" && !/^[a-z0-9._-]{1,128}$/.test(value)) throw new TypeError("Invalid federation webhook reason code");
+      if (key === "trace_id" && !/^[a-zA-Z0-9._:-]{1,128}$/.test(value)) throw new TypeError("Invalid federation webhook trace ID");
     } else {
       throw new TypeError("Invalid federation webhook data value");
     }
