@@ -1,3 +1,5 @@
+> Historical branch-reconciliation record from 2026-12-15. Its old `flixnet.testagram.site` and `testagram.site` origin assumptions are superseded. Current production identifiers use `https://api.blueski.top`; human-facing profiles and canonical posts use `https://blueski.top`. Do not use this historical note as current routing guidance.
+
 # Federation branch reconciliation — 2026-12-15
 
 ## Result
