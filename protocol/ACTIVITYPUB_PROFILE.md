@@ -12,7 +12,7 @@ The production identifier contract uses `https://api.blueski.top` as the Activit
 - Followers: `https://api.blueski.top/ap/actors/{immutable-user-id}/followers`
 - Following: `https://api.blueski.top/ap/actors/{immutable-user-id}/following`
 - Shared inbox: `https://api.blueski.top/inbox`
-- WebFinger: `https://api.blueski.top/.well-known/webfinger?resource=acct:{username}@api.flixnet.testagram.site`
+- WebFinger: `https://api.blueski.top/.well-known/webfinger?resource=acct:{username}@api.blueski.top`
 
 The human-facing profile and canonical post URLs remain on `https://blueski.top`; they are not the ActivityPub actor origin. Actor identifiers must remain stable across username changes and must never be derived from email addresses.
 
