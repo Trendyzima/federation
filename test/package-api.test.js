@@ -32,7 +32,13 @@ const expectedExports = [
   "normalizeAtprotoModerationPreferences",
   "buildAnnounce",
   "signHttpRequest",
-  "signHttpMessageRequest"
+  "signHttpMessageRequest",
+  "buildFederationWebhookEnvelope",
+  "validateFederationWebhookEnvelope",
+  "deriveFederationWebhookSecret",
+  "signFederationWebhook",
+  "verifyFederationWebhook",
+  "verifyFederationWebhookRequest"
 ];
 
 test("package root exports the complete documented protocol API", () => {
