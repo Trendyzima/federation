@@ -1,10 +1,10 @@
-# Testagram ten-node integration (nine core + one supporting node)
+# Testagram ten-repository integration baseline
 
 This repository owns ActivityPub/WebFinger protocol primitives and conformance fixtures. It is not a production federation server: Main owns production actor identity, WebFinger/inbox/outbox routes, persistence, visibility, moderation, delivery queues, retries and SSRF protections.
 
 ## Canonical integration scope
 
-Testagram has nine core repositories plus one supporting Data Centre integration repository. The ten-node CI mesh includes all ten; Data Centre is a supporting data-lifecycle/migration/retention/deletion/recovery/privacy/resource-boundary conformance node, not a production runtime, public API, identity authority, independent database or media origin.
+Testagram's canonical integration baseline is ten repositories. `Trendyzima/Testagram-data-centre-` is a supporting data-lifecycle/retention/deletion/recovery/privacy/resource-boundary organ within that ten-repository baseline, not an eleventh repository or a product runtime, public API, identity authority, independent database or media origin.
 
 The nine core repositories are:
 
@@ -19,17 +19,18 @@ The nine core repositories are:
 | `Trendyzima/the-algorithm` | Ranking research and deterministic offline evaluation | Research only; no standalone production service |
 | `Trendyzima/communitynotes` | Contextual notes, rating/scoring research and evaluation | Main owns product records, authorization and moderation |
 | `Trendyzima/Testagram-backend-` | Bounded temporary video-feed metadata ingestion, injection and staging | Restricted optional worker only; never a competing general backend |
+| `Trendyzima/Testagram-data-centre-` | Cross-organ lifecycle, retention, deletion, recovery, privacy and resource-boundary conformance | Supporting organ only; no product runtime or identity authority |
 
-The tenth supporting repository is `Trendyzima/Testagram-data-centre-`. It participates in CI source-pin verification and metadata-only acknowledgments, but it is not part of the product runtime graph. The nine-core product source lock and ten-node integration registry intentionally describe different scopes.
+All ten repositories participate in the integration baseline. The Data Centre repository has a supporting conformance role and does not become a competing production system.
 
 ## Production and ownership invariants
 
-- Main is the only production application/runtime and owns the Cloudflare Worker, Pages, D1, identity, authorization, publishing, feeds, media lifecycle, federation routes and release process.
+- Main is the product frontend and current production application/runtime. It owns member identity, authorization, local publishing, Blogger ownership, local feeds, media lifecycle and product release. Its current Cloudflare Worker/D1 federation routes and remote-activity queue are transitional implementation details.
 - Production domains are `blueski.top`, `www.blueski.top` and `api.blueski.top`; do not restore `testagram.site` as a production website or API domain.
-- Cloudflare is the durable platform/backend layer. Each member publishes through their own connected Blogger blog; preserve each member's Google grant, blog ID, post ID and ownership. Blogger remains the durable binary host for member-owned public media.
+- Cloudflare is supporting infrastructure, not the federation core or its durable authority. The target federation core and remote-activity store must be provider-neutral and continue operating without Cloudflare Workers, Queues or D1. Cloudflare may provide edge routing, rate limiting, safe metadata caching and payload-free wake signals. The independent federation runtime/storage cutover has not yet been deployed or verified. Each member publishes through their own connected Blogger blog; preserve each member's Google grant, blog ID, post ID and ownership. Blogger remains the durable binary host for member-owned public media.
 - The VPS worker is limited to short-lived metadata staging for public Blogger video-feed discovery/injection. It does not download or host video bytes, own identity or D1, provide a general API, become a permanent media origin, or run CI. Its temporary scratch data expires within four hours maximum and is deleted after Main durably acknowledges the candidate queue. Main continues to operate when the worker is unavailable.
 - `Trendyzima/Testagram-data-centre-` is the tenth supporting CI/conformance node, not a core product runtime. `federated-content` is not part of the canonical ten-repository inventory and must not be counted as an additional repository or become a competing production runtime.
-- Federation remains a protocol library. Main owns production actor identity, WebFinger/inbox/outbox routes, persistence, visibility, moderation, delivery queues, retries and SSRF protections.
+- This repository currently provides portable ActivityPub/WebFinger protocol primitives. Main owns local actor identity, consent, visibility and moderation. The current Worker still executes federation routes and stores remote activity state in D1; the target is an independently operable, provider-neutral federation core with its own durable remote-activity state. This target is not yet deployed. Cloudflare must not become the federation authority.
 - Only explicitly public and Main-authorized content may be federated. Private, followers-only, encrypted, blocked, deleted or moderated content is excluded. Remote input remains untrusted and must be authenticated, bounded, sanitized, deduplicated and ownership-checked.
 
 A passing package test or CI mesh check is not proof of live production acceptance. Live Blogger member-ownership, ActivityPub interoperability, production Worker health, policy documents, TLS and release acceptance require their own evidence and authorized production process.
