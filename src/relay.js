@@ -25,6 +25,13 @@ function iso(value, field) {
 
 /** Metadata-only job. No inbox URL, payload, actor key, credential or member data. */
 export function buildFederationRelayJob(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Invalid relay job input");
+  const allowedInput = ["id","deliveryId","activityId","idempotencyKey","createdAt","expiresAt","attempt"];
+  if (Object.keys(input).some(key => !allowedInput.includes(key))) throw new TypeError("Unexpected relay job input field");
+  const activityUrl = new URL(nonEmpty(input.activityId, "activityId", 2048));
+  if (activityUrl.protocol !== "https:" || !activityUrl.hostname || activityUrl.username || activityUrl.password || activityUrl.hash) {
+    throw new TypeError("Relay activity ID must be an absolute HTTPS URL without credentials or fragment");
+  }
   const created = input.createdAt ? iso(input.createdAt, "createdAt") : new Date();
   const expires = input.expiresAt ? iso(input.expiresAt, "expiresAt") : new Date(created.getTime() + FEDERATION_RELAY_TTL_MS);
   const job = {
