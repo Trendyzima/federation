@@ -5,7 +5,8 @@
   "type": "module",
   "description": "ActivityPub protocol primitives and conformance tests for the Testagram runtime",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./relay": "./src/relay.js"
   },
   "scripts": {
     "test": "node --test",
