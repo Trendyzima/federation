@@ -20,3 +20,6 @@ export function validateFederationRelayAck(value: unknown): FederationRelayAck;
 export function federationRelayRetryDecision(input: { attempt: number; httpStatus?: number; timedOut?: boolean; now?: number; jitter?: number }): { retry: boolean; outcome: "retry" | "dead"; nextAttempt: number | null; retryAt: Date | null };
 export function planFederationRelayCleanup(entries: Array<{ id: string; bytes: number; createdAt: string; expiresAt: string }>, options?: { now?: number; maxRecords?: number; maxBytes?: number }): { removeIds: string[]; remainingRecords: number; remainingBytes: number };
 export function persistFederationRelayAckAndDelete(input: { store: { persistAcknowledgment(ack: FederationRelayAck): Promise<unknown>; deleteJob(id: string): Promise<unknown> }; job: FederationRelayJob; ack: FederationRelayAck }): Promise<{ acknowledged: true; deleted: true }>;
+
+export function isFederationRelayJobExpired(job: FederationRelayJob, now?: number): boolean;
+export function claimFederationRelayJob(input: { store: { claimJob(idempotencyKey: string, jobId: string, expiresAt: string): Promise<boolean> }; job: FederationRelayJob; now?: number }): Promise<{ accepted: boolean; duplicate?: boolean; reason?: "expired" | "duplicate" }>;
