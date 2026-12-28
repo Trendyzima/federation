@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  FEDERATION_RELAY_TTL_MS, FEDERATION_RELAY_MAX_ATTEMPTS,
+  buildFederationRelayJob, buildFederationRelayAck, validateFederationRelayJob,
+  federationRelayRetryDecision, planFederationRelayCleanup, persistFederationRelayAckAndDelete
+} from "../src/relay.js";
+
+const now = Date.UTC(2026, 11, 28, 9);
+const iso = n => new Date(n).toISOString();
+function job(overrides = {}) {
+  return buildFederationRelayJob({ id:"relay_01", deliveryId:"delivery_01", activityId:"https://api.blueski.top/ap/activities/1",
+    idempotencyKey:"delivery_01", createdAt:iso(now), ...overrides });
+}
+
+test("relay job is metadata-only and has a strict 15-minute TTL", () => {
+  const value = job();
+  assert.equal(new Date(value.expires_at).getTime() - now, FEDERATION_RELAY_TTL_MS);
+  assert.throws(() => validateFederationRelayJob({ ...value, inbox_url:"https://remote.example/inbox" }), /Unexpected/);
+  assert.throws(() => job({ expiresAt:iso(now + FEDERATION_RELAY_TTL_MS + 1) }), /TTL/);
+  assert.throws(() => job({ activityId:"https://api.blueski.top/ap/activities/1", payload:{ content:"private" } }), /Unexpected/);
+});
+
+test("rejects expired, future and exhausted jobs", () => {
+  const value = job();
+  assert.throws(() => validateFederationRelayJob(value, now + FEDERATION_RELAY_TTL_MS + 1), /future|TTL/);
+  assert.throws(() => job({ createdAt:iso(now + 120_000) }), /future/);
+  assert.throws(() => job({ attempt:FEDERATION_RELAY_MAX_ATTEMPTS }), /attempt/);
+});
+
+test("retry policy is transient-only, exponential, capped and bounded", () => {
+  assert.equal(federationRelayRetryDecision({ attempt:0, httpStatus:401, now }).retry, false);
+  const retry = federationRelayRetryDecision({ attempt:2, httpStatus:503, now, jitter:0.5 });
+  assert.equal(retry.retry, true);
+  assert.equal(retry.nextAttempt, 3);
+  assert.equal(retry.retryAt.getTime(), now + 20_000);
+  assert.equal(federationRelayRetryDecision({ attempt:4, httpStatus:503, now }).outcome, "dead");
+  assert.equal(federationRelayRetryDecision({ attempt:0, timedOut:true, now }).retry, true);
+});
+
+test("cleanup expires first then evicts oldest FIFO to both quotas", () => {
+  const entries = [
+    { id:"old", bytes:40, createdAt:iso(now-3000), expiresAt:iso(now+60_000) },
+    { id:"new", bytes:40, createdAt:iso(now-1000), expiresAt:iso(now+60_000) },
+    { id:"expired", bytes:1, createdAt:iso(now-5000), expiresAt:iso(now-1) }
+  ];
+  const plan = planFederationRelayCleanup(entries, { now, maxRecords:1, maxBytes:50 });
+  assert.deepEqual(plan.removeIds, ["old","expired"]);
+  assert.equal(plan.remainingRecords, 1);
+  assert.equal(plan.remainingBytes, 40);
+});
+
+test("durable acknowledgment is persisted before disposable spool deletion", async () => {
+  const value = job();
+  const ack = buildFederationRelayAck({ jobId:value.id, deliveryId:value.delivery_id, idempotencyKey:value.idempotency_key,
+    outcome:"delivered", attempt:0, httpStatus:202, acknowledgedAt:iso(now) });
+  const order = [];
+  const store = { async persistAcknowledgment() { order.push("durable-ack"); }, async deleteJob() { order.push("delete-spool"); } };
+  await persistFederationRelayAckAndDelete({ store, job:value, ack });
+  assert.deepEqual(order, ["durable-ack","delete-spool"]);
+});
+
+test("failed durable acknowledgment never deletes the relay job", async () => {
+  const value = job();
+  const ack = buildFederationRelayAck({ jobId:value.id, deliveryId:value.delivery_id, idempotencyKey:value.idempotency_key,
+    outcome:"delivered", attempt:0, httpStatus:202, acknowledgedAt:iso(now) });
+  const store = { async persistAcknowledgment() { throw new Error("D1 unavailable"); }, async deleteJob() { assert.fail("must not delete"); } };
+  await assert.rejects(() => persistFederationRelayAckAndDelete({ store, job:value, ack }), /D1 unavailable/);
+});
