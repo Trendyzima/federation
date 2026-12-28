@@ -23,3 +23,9 @@ export function persistFederationRelayAckAndDelete(input: { store: { persistAckn
 
 export function isFederationRelayJobExpired(job: FederationRelayJob, now?: number): boolean;
 export function claimFederationRelayJob(input: { store: { claimJob(idempotencyKey: string, jobId: string, expiresAt: string): Promise<boolean> }; job: FederationRelayJob; now?: number }): Promise<{ accepted: boolean; duplicate?: boolean; reason?: "expired" | "duplicate" }>;
+
+export function dispatchOptionalFederationRelay(input: {
+  job: FederationRelayJob;
+  relay?: { isAvailable(): Promise<boolean>; offer(job: FederationRelayJob): Promise<{ accepted: boolean; jobId?: string; definitive?: boolean }> };
+  direct(job: FederationRelayJob): Promise<unknown>;
+}): Promise<{ path: "direct" | "relay"; outcome: "completed" | "completed_after_relay_rejection" | "accepted_pending_ack" | "acceptance_unknown"; result?: unknown; receipt?: unknown }>;
