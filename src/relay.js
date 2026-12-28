@@ -55,7 +55,7 @@ export function validateFederationRelayJob(value, now = Date.now()) {
   return { ...value };
 }
 
-export function buildFederationRelayAck(input) {
+export function isFederationRelayJobExpired(job, now = Date.now()) {\n  const valid = validateFederationRelayJob(job, now);\n  return new Date(valid.expires_at).getTime() <= now;\n}\n\n/** Atomic unique-key claim is required; duplicate IDs must never execute twice. */\nexport async function claimFederationRelayJob({ store, job, now = Date.now() }) {\n  const valid = validateFederationRelayJob(job, now);\n  if (isFederationRelayJobExpired(valid, now)) return { accepted: false, reason: "expired" };\n  const result = await store.claimJob(valid.idempotency_key, valid.id, valid.expires_at);\n  return result === true ? { accepted: true, duplicate: false } : { accepted: false, reason: "duplicate" };\n}\n\nexport function buildFederationRelayAck(input) {
   const ack = {
     version: FEDERATION_RELAY_VERSION,
     job_id: nonEmpty(input.jobId, "ack jobId", 128),
