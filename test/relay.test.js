@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   FEDERATION_RELAY_TTL_MS, FEDERATION_RELAY_MAX_ATTEMPTS,
   buildFederationRelayJob, buildFederationRelayAck, validateFederationRelayJob,
-  federationRelayRetryDecision, planFederationRelayCleanup, persistFederationRelayAckAndDelete
+  federationRelayRetryDecision, planFederationRelayCleanup, persistFederationRelayAckAndDelete, claimFederationRelayJob, isFederationRelayJobExpired
 } from "../src/relay.js";
 
 const now = Date.UTC(2026, 11, 28, 9);
@@ -23,7 +23,7 @@ test("relay job is metadata-only and has a strict 15-minute TTL", () => {
 
 test("rejects expired, future and exhausted jobs", () => {
   const value = job();
-  assert.throws(() => validateFederationRelayJob(value, now + FEDERATION_RELAY_TTL_MS + 1), /future|TTL/);
+  assert.equal(isFederationRelayJobExpired(value, now + FEDERATION_RELAY_TTL_MS + 1), true);
   assert.throws(() => job({ createdAt:iso(now + 120_000) }), /future/);
   assert.throws(() => job({ attempt:FEDERATION_RELAY_MAX_ATTEMPTS }), /attempt/);
 });
@@ -66,4 +66,12 @@ test("failed durable acknowledgment never deletes the relay job", async () => {
     outcome:"delivered", attempt:0, httpStatus:202, acknowledgedAt:iso(now) });
   const store = { async persistAcknowledgment() { throw new Error("D1 unavailable"); }, async deleteJob() { assert.fail("must not delete"); } };
   await assert.rejects(() => persistFederationRelayAckAndDelete({ store, job:value, ack }), /D1 unavailable/);
+});
+
+test("atomic replay claim accepts once and rejects a duplicate", async () => {
+  const value = job();
+  const claimed = new Set();
+  const store = { async claimJob(key) { if (claimed.has(key)) return false; claimed.add(key); return true; } };
+  assert.deepEqual(await claimFederationRelayJob({ store, job:value, now }), { accepted:true, duplicate:false });
+  assert.deepEqual(await claimFederationRelayJob({ store, job:value, now }), { accepted:false, reason:"duplicate" });
 });
