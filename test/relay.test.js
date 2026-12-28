@@ -6,7 +6,7 @@ import {
   federationRelayRetryDecision, planFederationRelayCleanup, persistFederationRelayAckAndDelete, claimFederationRelayJob, isFederationRelayJobExpired, dispatchOptionalFederationRelay
 } from "../src/relay.js";
 
-const now = Date.UTC(2026, 11, 28, 9);
+const now = Date.now() - 60_000;
 const iso = n => new Date(n).toISOString();
 function job(overrides = {}) {
   return buildFederationRelayJob({ id:"relay_01", deliveryId:"delivery_01", activityId:"https://api.blueski.top/ap/activities/1",
@@ -24,7 +24,7 @@ test("relay job is metadata-only and has a strict 15-minute TTL", () => {
 test("rejects expired, future and exhausted jobs", () => {
   const value = job();
   assert.equal(isFederationRelayJobExpired(value, now + FEDERATION_RELAY_TTL_MS + 1), true);
-  assert.throws(() => job({ createdAt:iso(now + 120_000) }), /future/);
+  assert.throws(() => job({ createdAt:iso(now + 180_000) }), /future/);
   assert.throws(() => job({ attempt:FEDERATION_RELAY_MAX_ATTEMPTS }), /attempt/);
 });
 
