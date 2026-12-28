@@ -119,3 +119,23 @@ A production release must prove:
 7. The independent origin and durable store can serve the full federation API with Cloudflare proxy/cache/Workers disabled.
 8. Mastodon interoperability succeeds against real remote instances.
 9. Existing account records and member-owned Blogger assets remain untouched.
+
+
+## 8. Optional Instabox delivery relay contract (v1)
+
+The relay is an optimization and must never be a dependency for local publishing or Mastodon federation. Main first persists every delivery in its durable outbox. It may then offer an opaque relay job; if the relay is asleep, full, expired, unhealthy or unreachable, Main's ordinary direct ActivityPub dispatcher continues without waiting for it. Queue/wake notifications are hints only.
+
+The relay job contains only `version`, opaque `id`, `delivery_id`, canonical `activity_id`, `idempotency_key`, `created_at`, `expires_at` and `attempt`. It MUST NOT contain an inbox URL, ActivityPub body, member ID, actor private key, credentials, Blogger address, post text, media bytes or remote payload. The worker fetches the exact authorized delivery from Main through a separately authenticated, short-lived, one-delivery capability; it never discovers or invents destinations from job-supplied URLs. Remote delivery remains a standard ActivityPub POST with the actor's normal HTTP signature.
+
+Lifecycle limits:
+- Relay job TTL: **15 minutes maximum**. Expired jobs are discarded and remain retryable from Main's durable outbox.
+- Spool ceiling: **256 records and 64 MiB**, whichever is reached first. Expired records are removed first; then oldest-created records are evicted FIFO until both ceilings are satisfied.
+- Attempts: **5 maximum**, counting the initial attempt. Retry only timeout, 408, 425, 429 and 5xx outcomes; terminal 4xx/policy failures are not hot-looped. Exponential backoff starts at 5 seconds, includes bounded jitter and is capped at 5 minutes. Honor remote Retry-After only when clamped to the same cap.
+- Replay protection: the receiver performs an atomic, durable unique-key claim on `idempotency_key` before executing. A duplicate returns the prior state and causes no second remote send. The ledger is short-lived and disposable; Main's delivery ID remains authoritative.
+- Acknowledgment: the relay returns a versioned acknowledgment bound to job ID, delivery ID, idempotency key and attempt. Main records a verified acknowledgment in its durable outbox before the relay deletes the spool record. If durable acknowledgment fails, the relay retains the item only until TTL/quota cleanup; Main can safely retry because the operation is idempotent.
+- A `delivered` acknowledgment is allowed only after the remote inbox returns a verified 2xx. A queue receipt, relay receipt or HTTP response from the relay itself is not remote delivery success.
+- Cleanup removes each spool record and its transient request material immediately after durable Main acknowledgment; TTL and FIFO are crash-recovery safeguards. No permanent federation data, actor registry, signing key, inbox, outbox, social graph or media binary may be stored on Instabox.
+
+Fail-open rule: Main's direct dispatcher remains active and claims the same durable delivery row atomically. It must not wait for relay wake, must not mark a delivery successful on relay acceptance, and must not permit concurrent relay/direct sends without a shared idempotent delivery lease. If relay is unavailable, Main delivers directly. If Main cannot durably record a relay acknowledgment, the relay does not delete its local item and Main's durable outbox remains the recovery source.
+
+This protocol module supplies pure validation, retry, expiry, cleanup-planning and acknowledgment-ordering primitives. The caller MUST provide durable atomic `claimJob` and `persistAcknowledgment` implementations; an in-memory Set or local filesystem alone is not sufficient replay protection across restarts. This contract and its unit tests do not, by themselves, prove the Main Worker, VPS service, production spool, webhook endpoint or Mastodon interoperability is deployed.
