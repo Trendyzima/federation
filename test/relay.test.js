@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   FEDERATION_RELAY_TTL_MS, FEDERATION_RELAY_MAX_ATTEMPTS,
   buildFederationRelayJob, buildFederationRelayAck, validateFederationRelayJob,
-  federationRelayRetryDecision, planFederationRelayCleanup, persistFederationRelayAckAndDelete, claimFederationRelayJob, isFederationRelayJobExpired
+  federationRelayRetryDecision, planFederationRelayCleanup, persistFederationRelayAckAndDelete, claimFederationRelayJob, isFederationRelayJobExpired, dispatchOptionalFederationRelay
 } from "../src/relay.js";
 
 const now = Date.UTC(2026, 11, 28, 9);
@@ -74,4 +74,46 @@ test("atomic replay claim accepts once and rejects a duplicate", async () => {
   const store = { async claimJob(key) { if (claimed.has(key)) return false; claimed.add(key); return true; } };
   assert.deepEqual(await claimFederationRelayJob({ store, job:value, now }), { accepted:true, duplicate:false });
   assert.deepEqual(await claimFederationRelayJob({ store, job:value, now }), { accepted:false, reason:"duplicate" });
+});
+
+test("direct Mastodon delivery continues when relay is asleep or unavailable", async () => {
+  let directCalls = 0;
+  const result = await dispatchOptionalFederationRelay({
+    job:job(), relay:{ async isAvailable(){ return false; } },
+    async direct(){ directCalls++; return "delivered"; }
+  });
+  assert.equal(result.path, "direct");
+  assert.equal(result.result, "delivered");
+  assert.equal(directCalls, 1);
+});
+
+test("accepted relay job stays pending and is not marked remotely delivered", async () => {
+  let directCalls = 0;
+  const value = job();
+  const result = await dispatchOptionalFederationRelay({
+    job:value, relay:{ async isAvailable(){ return true; }, async offer(){ return { accepted:true, jobId:value.id }; } },
+    async direct(){ directCalls++; }
+  });
+  assert.equal(result.outcome, "accepted_pending_ack");
+  assert.equal(directCalls, 0);
+});
+
+test("definitive relay rejection falls back to direct delivery", async () => {
+  let directCalls = 0;
+  const result = await dispatchOptionalFederationRelay({
+    job:job(), relay:{ async isAvailable(){ return true; }, async offer(){ return { accepted:false, definitive:true }; } },
+    async direct(){ directCalls++; return "ok"; }
+  });
+  assert.equal(result.path, "direct");
+  assert.equal(directCalls, 1);
+});
+
+test("ambiguous relay timeout never races a second direct ActivityPub POST", async () => {
+  let directCalls = 0;
+  const result = await dispatchOptionalFederationRelay({
+    job:job(), relay:{ async isAvailable(){ return true; }, async offer(){ throw new Error("response lost after accept"); } },
+    async direct(){ directCalls++; }
+  });
+  assert.equal(result.outcome, "acceptance_unknown");
+  assert.equal(directCalls, 0);
 });
