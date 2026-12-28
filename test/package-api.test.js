@@ -38,7 +38,24 @@ const expectedExports = [
   "deriveFederationWebhookSecret",
   "signFederationWebhook",
   "verifyFederationWebhook",
-  "verifyFederationWebhookRequest"
+  "verifyFederationWebhookRequest",
+  "FEDERATION_RELAY_VERSION",
+  "FEDERATION_RELAY_TTL_MS",
+  "FEDERATION_RELAY_MAX_ATTEMPTS",
+  "FEDERATION_RELAY_BASE_BACKOFF_MS",
+  "FEDERATION_RELAY_MAX_BACKOFF_MS",
+  "FEDERATION_RELAY_MAX_RECORDS",
+  "FEDERATION_RELAY_MAX_BYTES",
+  "buildFederationRelayJob",
+  "validateFederationRelayJob",
+  "buildFederationRelayAck",
+  "validateFederationRelayAck",
+  "federationRelayRetryDecision",
+  "isFederationRelayJobExpired",
+  "claimFederationRelayJob",
+  "dispatchOptionalFederationRelay",
+  "planFederationRelayCleanup",
+  "persistFederationRelayAckAndDelete"
 ];
 
 test("package root exports the complete documented protocol API", () => {
