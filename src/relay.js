@@ -131,7 +131,14 @@ export function federationRelayRetryDecision({ attempt, httpStatus, timedOut = f
 export async function dispatchOptionalFederationRelay({ job, relay, direct }) {
   job = validateFederationRelayJob(job);
   if (typeof direct !== "function") throw new TypeError("Direct ActivityPub dispatcher is required");
-  if (!relay || typeof relay.isAvailable !== "function" || !(await relay.isAvailable())) {
+  let available = false;
+  if (relay && typeof relay.isAvailable === "function") {
+    // A failed health probe occurs before an offer is sent, so no remote claim
+    // can exist. Treat it exactly like a sleeping/unavailable relay and keep
+    // the authoritative direct dispatcher available.
+    try { available = await relay.isAvailable(); } catch { available = false; }
+  }
+  if (!available) {
     const result = await direct(job);
     return { path: "direct", outcome: "completed", result };
   }
