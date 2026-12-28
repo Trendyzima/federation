@@ -58,7 +58,11 @@ export function validateFederationRelayJob(value, now = Date.now()) {
   if (created.getTime() > now + 60_000) throw new TypeError("Relay job created in the future");
   if (!Number.isInteger(value.attempt) || value.attempt < 0 || value.attempt >= FEDERATION_RELAY_MAX_ATTEMPTS) throw new TypeError("Invalid relay attempt");
   nonEmpty(value.id, "id", 128); nonEmpty(value.delivery_id, "delivery_id", 128);
-  nonEmpty(value.activity_id, "activity_id", 2048); nonEmpty(value.idempotency_key, "idempotency_key", 160);
+  const activityUrl = new URL(nonEmpty(value.activity_id, "activity_id", 2048));
+  if (activityUrl.protocol !== "https:" || !activityUrl.hostname || activityUrl.username || activityUrl.password || activityUrl.hash) {
+    throw new TypeError("Relay activity ID must be an absolute HTTPS URL without credentials or fragment");
+  }
+  nonEmpty(value.idempotency_key, "idempotency_key", 160);
   return { ...value };
 }
 
@@ -97,6 +101,9 @@ export function validateFederationRelayAck(value) {
   nonEmpty(value.idempotency_key, "ack idempotency_key", 160); iso(value.acknowledged_at, "acknowledged_at");
   if (!Number.isInteger(value.attempt) || value.attempt < 0 || value.attempt >= FEDERATION_RELAY_MAX_ATTEMPTS) throw new TypeError("Invalid acknowledgment attempt");
   if (value.http_status !== undefined && (!Number.isInteger(value.http_status) || value.http_status < 100 || value.http_status > 599)) throw new TypeError("Invalid acknowledgment HTTP status");
+  if (value.outcome === "delivered" && (!Number.isInteger(value.http_status) || value.http_status < 200 || value.http_status >= 300)) {
+    throw new TypeError("Delivered acknowledgment requires a successful remote inbox HTTP status");
+  }
   return { ...value };
 }
 
@@ -122,6 +129,7 @@ export function federationRelayRetryDecision({ attempt, httpStatus, timedOut = f
  * row leased/reconcilable instead of racing a direct POST against it.
  */
 export async function dispatchOptionalFederationRelay({ job, relay, direct }) {
+  job = validateFederationRelayJob(job);
   if (typeof direct !== "function") throw new TypeError("Direct ActivityPub dispatcher is required");
   if (!relay || typeof relay.isAvailable !== "function" || !(await relay.isAvailable())) {
     const result = await direct(job);
