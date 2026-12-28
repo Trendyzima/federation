@@ -70,4 +70,22 @@ export function verifyFederationWebhook(input: { bodyBytes: ArrayBuffer | Uint8A
 
 export function verifyFederationWebhookRequest(input: { bodyBytes: ArrayBuffer | Uint8Array; secret: string; headers: Headers; now?: number; toleranceSeconds?: number }): Promise<{ valid: boolean; reason: string; envelope?: FederationWebhookEnvelope }>;
 
-export * from "./relay.js";
+export {
+  FEDERATION_RELAY_VERSION,
+  FEDERATION_RELAY_TTL_MS,
+  FEDERATION_RELAY_MAX_ATTEMPTS,
+  FEDERATION_RELAY_BASE_BACKOFF_MS,
+  FEDERATION_RELAY_MAX_BACKOFF_MS,
+  FEDERATION_RELAY_MAX_RECORDS,
+  FEDERATION_RELAY_MAX_BYTES,
+  buildFederationRelayJob,
+  validateFederationRelayJob,
+  buildFederationRelayAck,
+  validateFederationRelayAck,
+  federationRelayRetryDecision,
+  isFederationRelayJobExpired,
+  claimFederationRelayJob,
+  dispatchOptionalFederationRelay,
+  planFederationRelayCleanup,
+  persistFederationRelayAckAndDelete
+} from "./relay.js";
