@@ -69,3 +69,5 @@ export function signFederationWebhook(input: { bodyBytes: ArrayBuffer | Uint8Arr
 export function verifyFederationWebhook(input: { bodyBytes: ArrayBuffer | Uint8Array; secret: string; eventId: string; timestamp: string | number; signature: string; now?: number; toleranceSeconds?: number }): Promise<{ valid: boolean; reason: string }>;
 
 export function verifyFederationWebhookRequest(input: { bodyBytes: ArrayBuffer | Uint8Array; secret: string; headers: Headers; now?: number; toleranceSeconds?: number }): Promise<{ valid: boolean; reason: string; envelope?: FederationWebhookEnvelope }>;
+
+export * from "./relay.js";
