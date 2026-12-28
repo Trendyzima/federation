@@ -87,6 +87,23 @@ test("direct Mastodon delivery continues when relay is asleep or unavailable", a
   assert.equal(directCalls, 1);
 });
 
+test("availability probe failure falls back to direct delivery before any relay offer", async () => {
+  let directCalls = 0;
+  let offerCalls = 0;
+  const result = await dispatchOptionalFederationRelay({
+    job:job(),
+    relay:{
+      async isAvailable(){ throw new Error("Instabox is sleeping"); },
+      async offer(){ offerCalls++; return { accepted:true, jobId:"relay_01" }; }
+    },
+    async direct(){ directCalls++; return "delivered"; }
+  });
+  assert.equal(result.path, "direct");
+  assert.equal(result.result, "delivered");
+  assert.equal(directCalls, 1);
+  assert.equal(offerCalls, 0);
+});
+
 test("accepted relay job stays pending and is not marked remotely delivered", async () => {
   let directCalls = 0;
   const value = job();
