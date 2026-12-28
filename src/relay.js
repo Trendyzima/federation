@@ -91,6 +91,40 @@ export function federationRelayRetryDecision({ attempt, httpStatus, timedOut = f
   return { retry: true, outcome: "retry", nextAttempt, retryAt: new Date(now + Math.min(FEDERATION_RELAY_MAX_BACKOFF_MS, Math.round(base * (0.8 + boundedJitter * 0.4)))) };
 }
 
+
+/**
+ * Select the optional transport without ever making relay availability a
+ * federation dependency. The caller must hold the authoritative Main outbox
+ * lease before invoking this function.
+ *
+ * Ambiguous transport failures are NOT treated as rejection: the relay may
+ * have accepted the job before the response was lost. Leave the durable Main
+ * row leased/reconcilable instead of racing a direct POST against it.
+ */
+export async function dispatchOptionalFederationRelay({ job, relay, direct }) {
+  if (typeof direct !== "function") throw new TypeError("Direct ActivityPub dispatcher is required");
+  if (!relay || typeof relay.isAvailable !== "function" || !(await relay.isAvailable())) {
+    const result = await direct(job);
+    return { path: "direct", outcome: "completed", result };
+  }
+  if (typeof relay.offer !== "function") throw new TypeError("Relay offer function is required");
+  try {
+    const receipt = await relay.offer(job);
+    if (receipt && receipt.accepted === true && receipt.jobId === job.id) {
+      return { path: "relay", outcome: "accepted_pending_ack", receipt };
+    }
+    if (receipt && receipt.accepted === false && receipt.definitive === true) {
+      const result = await direct(job);
+      return { path: "direct", outcome: "completed_after_relay_rejection", result };
+    }
+    return { path: "relay", outcome: "acceptance_unknown" };
+  } catch {
+    // A timeout/reset can occur after the receiver committed its unique claim.
+    // Never issue a second remote delivery based on an ambiguous response.
+    return { path: "relay", outcome: "acceptance_unknown" };
+  }
+}
+
 /**
  * Deterministic spool cleanup plan: expired first, then oldest-first FIFO until
  * both record and byte ceilings are satisfied. Caller must unlink only these
