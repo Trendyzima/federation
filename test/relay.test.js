@@ -117,3 +117,10 @@ test("ambiguous relay timeout never races a second direct ActivityPub POST", asy
   assert.equal(result.outcome, "acceptance_unknown");
   assert.equal(directCalls, 0);
 });
+
+test("rejects unsafe activity IDs and delivered acknowledgments without remote 2xx", () => {
+  assert.throws(() => validateFederationRelayJob({ ...job(), activity_id:"http://insecure.example/activity" }), /HTTPS/);
+  const value = job();
+  assert.throws(() => buildFederationRelayAck({ jobId:value.id, deliveryId:value.delivery_id,
+    idempotencyKey:value.idempotency_key, outcome:"delivered", attempt:0 }), /successful remote inbox/);
+});
