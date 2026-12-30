@@ -696,3 +696,5 @@ export async function verifyFederationWebhookRequest({ bodyBytes, secret, header
 }
 
 export * from "./relay.js";
+
+export { normalizeMastodonPublicTimeline } from "./instance-feed.js";

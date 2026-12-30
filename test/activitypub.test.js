@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildUpdate, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, parseMessageSignatureInput, requireHttpsUrl, normalizeMastodonMediaAttachment, normalizeMastodonMediaAttachments, normalizeHashtags } from "../src/index.js";
+import { ACTIVITYSTREAMS_PUBLIC, buildActor, buildNote, buildExternalVideo, buildCreate, buildAcceptFollow, buildFollow, buildUndo, buildUpdate, buildLike, buildAnnounce, signHttpRequest, signHttpMessageRequest, verifyHttpSignature, validateInboundActivity, parseSignatureHeader, parseMessageSignatureInput, requireHttpsUrl, normalizeMastodonMediaAttachment, normalizeMastodonMediaAttachments, normalizeHashtags, normalizeMastodonPublicTimeline } from "../src/index.js";
 
 const origin = "https://www.testagram.site";
 const pem = "-----BEGIN PUBLIC KEY-----\nZmFrZQ==\n-----END PUBLIC KEY-----";
@@ -426,4 +426,64 @@ test("profile photo updates preserve stable actor identity while changing the Ac
  assert.equal(oldActor.icon.url,"https://media.testagram.site/avatar-old.jpg");
  assert.equal(newActor.icon.url,"https://media.testagram.site/avatar-new.jpg");
  assert.throws(()=>buildActor({origin,username:"alice",actorUrl,publicKeyPem:pem,iconUrl:"http://media.testagram.site/avatar.jpg"}),/Unsafe profile photo URL/);
+});
+
+
+test("Mastodon public instance adapter admits only fresh public local top-level statuses", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  const status = (overrides = {}) => ({
+    id: "123", url: "https://mastodon.example/@alice/123", visibility: "public",
+    created_at: "2026-12-30T11:00:00Z", content: "<p>Hello federation</p>",
+    account: { acct: "alice", username: "alice", display_name: "Alice", url: "https://mastodon.example/@alice", avatar: "https://cdn.example/avatar.png" },
+    media_attachments: [{ type: "image", mime_type: "image/png", url: "https://cdn.example/photo.png", description: "A photo" }],
+    ...overrides
+  });
+  const result = normalizeMastodonPublicTimeline([
+    status(),
+    status({ id: "private", url: "https://mastodon.example/@alice/private", visibility: "private" }),
+    status({ id: "reply", url: "https://mastodon.example/@alice/reply", in_reply_to_id: "1" }),
+    status({ id: "remote", url: "https://mastodon.example/@bob/remote", account: { acct: "bob@other.example", username: "bob", url: "https://other.example/@bob" } }),
+    status({ id: "old", url: "https://mastodon.example/@alice/old", created_at: "2026-11-01T00:00:00Z" }),
+    status({ id: "future", url: "https://mastodon.example/@alice/future", created_at: "2027-01-01T00:00:00Z" })
+  ], { instanceDomain: "mastodon.example", now, maxAgeDays: 14, limit: 10 });
+  assert.equal(result.length, 1);
+  assert.equal(result[0].source, "mastodon-public-instance");
+  assert.equal(result[0].instance_domain, "mastodon.example");
+  assert.equal(result[0].actor_url, "https://mastodon.example/@alice");
+  assert.equal(result[0].handle, "@alice@mastodon.example");
+  assert.equal(result[0].attachments[0].mediaType, "image/png");
+  assert.equal(result[0].content_html, "<p>Hello federation</p>");
+});
+
+test("Mastodon public instance adapter deduplicates, bounds output and skips malformed remote items", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  const make = id => ({
+    id, url: "https://mastodon.example/@alice/" + id, visibility: "public",
+    created_at: "2026-12-30T11:00:00Z", content: "<p>Public post</p>",
+    account: { acct: "alice", url: "https://mastodon.example/@alice", username: "alice" },
+    media_attachments: []
+  });
+  const result = normalizeMastodonPublicTimeline([make("1"), make("1"), make("2"), make("3")],
+    { instanceDomain: "mastodon.example", now, limit: 2 });
+  assert.deepEqual(result.map(item => item.provider_id), ["1", "2"]);
+  assert.throws(() => normalizeMastodonPublicTimeline([], { instanceDomain: "mastodon.example/path" }), /Invalid instance domain/);
+  assert.equal(normalizeMastodonPublicTimeline(Array.from({ length: 45 }, (_, index) => make(String(index))), { instanceDomain: "mastodon.example", now, limit: 100 }).length, 40);
+});
+
+test("Mastodon public instance adapter rejects unsafe URLs and does not trust sensitive or boosted posts", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  const base = {
+    id: "1", url: "https://mastodon.example/@alice/1", visibility: "public",
+    created_at: "2026-12-30T11:00:00Z", content: "<p>Public post</p>",
+    account: { acct: "alice", url: "https://mastodon.example/@alice", username: "alice" },
+    media_attachments: []
+  };
+  const result = normalizeMastodonPublicTimeline([
+    { ...base, sensitive: true },
+    { ...base, id: "2", url: "https://mastodon.example/@alice/2", reblog: { id: "other" } },
+    { ...base, id: "3", url: "http://mastodon.example/@alice/3" },
+    { ...base, id: "4", url: "https://mastodon.example/@alice/4", account: { ...base.account, url: "https://attacker.example/@alice" } },
+    { ...base, id: "5", url: "https://mastodon.example/@alice/5", account: { ...base.account, acct: "alice@remote.example" } }
+  ], { instanceDomain: "mastodon.example", now });
+  assert.deepEqual(result, []);
 });
