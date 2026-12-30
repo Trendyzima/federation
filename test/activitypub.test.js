@@ -467,7 +467,7 @@ test("Mastodon public instance adapter deduplicates, bounds output and skips mal
     { instanceDomain: "mastodon.example", now, limit: 2 });
   assert.deepEqual(result.map(item => item.provider_id), ["1", "2"]);
   assert.throws(() => normalizeMastodonPublicTimeline([], { instanceDomain: "mastodon.example/path" }), /Invalid instance domain/);
-  assert.throws(() => normalizeMastodonPublicTimeline([], { instanceDomain: "mastodon.example", limit: 100 }), /Invalid/);
+  assert.equal(normalizeMastodonPublicTimeline(Array.from({ length: 45 }, (_, index) => make(String(index))), { instanceDomain: "mastodon.example", now, limit: 100 }).length, 40);
 });
 
 test("Mastodon public instance adapter rejects unsafe URLs and does not trust sensitive or boosted posts", () => {
