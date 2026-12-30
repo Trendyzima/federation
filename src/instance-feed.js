@@ -46,6 +46,8 @@ export function normalizeMastodonPublicTimeline(value, options = {}) {
       if (!Number.isFinite(published.getTime()) || published.getTime() > now + 5 * 60_000 || published.getTime() < now - maxAgeDays * 86400_000) continue;
       const contentHtml = boundedText(String(status.content || ""), "status content", 20_000);
       const handle = boundedText(String(account.acct || account.username || ""), "account handle", 160);
+      const handleDomain = handle.includes("@") ? handle.split("@").pop().toLowerCase() : domain;
+      if (handleDomain !== domain) continue;
       const author = boundedText(String(account.display_name || account.username || handle), "account display name", 160);
       if (!handle || !contentHtml.trim()) continue;
       const avatarUrl = account.avatar ? httpsUrl(account.avatar, "avatar URL") : "";
