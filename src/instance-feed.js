@@ -23,13 +23,12 @@ function boundedText(value, field, max) {
  * sanitize `content_html` before rendering.
  */
 export function normalizeMastodonPublicTimeline(value, options = {}) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid public timeline response");
+  if (!Array.isArray(value) || value.length > 100) throw new TypeError("Invalid public timeline response");
   const domain = String(options.instanceDomain || "").trim().toLowerCase();
   if (!/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(domain) || domain.includes("..")) throw new TypeError("Invalid instance domain");
   const now = Number.isFinite(options.now) ? Number(options.now) : Date.now();
   const maxAgeDays = Number.isInteger(options.maxAgeDays) ? Math.min(30, Math.max(1, options.maxAgeDays)) : 14;
   const limit = Number.isInteger(options.limit) ? Math.min(40, Math.max(1, options.limit)) : 20;
-  if (!Array.isArray(value) || value.length > 100) throw new TypeError("Invalid public timeline list");
   const seen = new Set();
   const posts = [];
   for (const status of value) {
