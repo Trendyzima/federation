@@ -89,3 +89,6 @@ export {
   planFederationRelayCleanup,
   persistFederationRelayAckAndDelete
 } from "./relay.js";
+
+export interface MastodonPublicTimelinePost { id:string; provider_id:string; source:"mastodon-public-instance"; instance_domain:string; canonical_url:string; actor_url:string; handle:string; author:string; avatar_url:string; content_html:string; published_at:string; attachments:ActivityPubMediaAttachment[]; }
+export function normalizeMastodonPublicTimeline(value: unknown, options: { instanceDomain:string; now?:number; maxAgeDays?:number; limit?:number }): MastodonPublicTimelinePost[];
