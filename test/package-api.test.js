@@ -23,6 +23,7 @@ const expectedExports = [
   "buildLike",
   "normalizeMastodonMediaAttachment",
   "normalizeMastodonMediaAttachments",
+  "normalizeMastodonPublicTimeline",
   "normalizeHashtags",
   "normalizeAtprotoDid",
   "normalizeAtprotoHandle",
