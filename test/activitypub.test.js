@@ -482,7 +482,8 @@ test("Mastodon public instance adapter rejects unsafe URLs and does not trust se
     { ...base, sensitive: true },
     { ...base, id: "2", url: "https://mastodon.example/@alice/2", reblog: { id: "other" } },
     { ...base, id: "3", url: "http://mastodon.example/@alice/3" },
-    { ...base, id: "4", url: "https://mastodon.example/@alice/4", account: { ...base.account, url: "https://attacker.example/@alice" } },\n    { ...base, id: "5", url: "https://mastodon.example/@alice/5", account: { ...base.account, acct: "alice@remote.example" } }
+    { ...base, id: "4", url: "https://mastodon.example/@alice/4", account: { ...base.account, url: "https://attacker.example/@alice" } },
+    { ...base, id: "5", url: "https://mastodon.example/@alice/5", account: { ...base.account, acct: "alice@remote.example" } }
   ], { instanceDomain: "mastodon.example", now });
   assert.deepEqual(result, []);
 });
