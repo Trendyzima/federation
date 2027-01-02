@@ -7,7 +7,7 @@ The protocol library and conformance suite for ActivityPub, WebFinger, actor/obj
 **Boundary:** It is not a separately deployed social network or identity provider. Main owns actor identity, authorization, durable federation state and public execution.
 
 
-## Ten integrated repositories
+## Authoritative ten integrated repositories
 
 This current contract supersedes older README references to six, seven or eight repositories and any conflicting historical deployment topology.
 
@@ -17,12 +17,13 @@ This current contract supersedes older README references to six, seven or eight 
 | testagram-flutter-client- | Android/mobile UX, device media selection, native playback and client state | Client only; consumes Main APIs |
 | testagram-api | Versioned API contracts, event schemas, OpenAPI, SDKs and compatibility rules | Contract authority; no runtime |
 | actions-rank | Cross-repository CI, immutable metadata-only event ledger and receiver acknowledgments, resource-policy checks and offline evaluation; no production ingestion authority | GitHub Actions control plane only |
-| federation | Portable ActivityPub/WebFinger protocol core and conformance | Independent, provider-neutral runtime is the target; current Main Worker execution is transitional |
+| federation | Reusable portable ActivityPub/WebFinger primitives, parsing, serialization and conformance | Protocol library only; no independent runtime |
+| federated-content | Go reference implementation for signed inbox/outbox processing and delivery-state conformance | Reference/conformance only; Main owns production execution and authorization |
 | cdn- | Media-origin compatibility, HTTP range, cache and playback conformance tests | Compatibility tooling; no canonical media store |
 | the-algorithm | Deterministic ranking logic, research and offline evaluation | No independent public ranking runtime |
 | communitynotes | Community context/notes methodology, scoring research and offline evaluation | Main owns notes and moderation state |
 | Testagram-backend- | Isolated temporary video-feed ingestion/injection/staging worker | Optional bounded worker; not a second product backend |
-| Testagram-data-centre- | Cross-organ conformance, data lifecycle, retention, deletion, recovery and privacy-boundary checks | Supporting organ; no product runtime or identity authority |
+
 
 ### Unified video ingestion and delivery
 
@@ -32,7 +33,7 @@ The optional Instabox worker is a metadata-only ingestion lane for explicitly co
 2. Main authorizes a bounded job for that exact connected blog. The optional worker reads public Blogger feed metadata only; it cannot enumerate unrelated blogs or choose/override the member, blog or post binding.
 3. The worker returns bounded candidate metadata and a checksum. A candidate is not a verified video and cannot enter a public feed by itself.
 4. Main independently re-fetches the exact Blogger post using that member's own OAuth grant and verifies the ownership ledger, connected blog, public blog/profile, canonical URL, LIVE status and native Blogger video classification before D1 promotion.
-5. Current-state distinction: Main currently runs its product Worker and D1-backed metadata/federation queue on Cloudflare. That is a transitional deployment fact, not the target federation architecture. The target federation core and durable remote-activity state must be provider-neutral and able to operate without Cloudflare; Cloudflare may supply edge routing, rate limits, safe metadata caching and optional payload-free wake signals, but must not be the federation authority or required durable source of truth. No independent federation runtime/storage cutover has been proven yet. The VPS scratch spool is disposable and never contains media binaries, OAuth tokens, cookies, private posts or capability URLs. Blogger remains the canonical binary host; clients play directly from Blogger.
+5. Current-state distinction: Main currently runs its product Worker and D1-backed metadata/federation queue on Cloudflare. That is a transitional deployment fact, not the target federation architecture. `federation` owns portable protocol primitives; `federated-content` owns the reference inbox/outbox processing and delivery-state conformance surface. Main alone owns production execution and durable product state. The protocol core must be provider-neutral and able to operate without Cloudflare; Cloudflare may supply edge routing, rate limits, safe metadata caching and optional payload-free wake signals, but must not be the federation authority or required durable source of truth. No independent federation runtime/storage cutover has been proven yet. The VPS scratch spool is disposable and never contains media binaries, OAuth tokens, cookies, private posts or capability URLs. Blogger remains the canonical binary host; clients play directly from Blogger.
 6. Main's stricter durable admission budget is six jobs per rolling hour and a 30-minute per-blog cooldown. The D1 candidate queue is capped at 500 pending rows with a four-hour TTL; verification batches are limited to 10 candidates, concurrency five and five-second requests. The worker-side ceiling is 12 jobs/hour and a 15-minute per-blog cooldown.
 7. If the worker sleeps, restarts, reaches quota or is unavailable, previously verified D1 feed entries and direct Blogger playback continue. Only new ingestion is deferred. Actions Rank evaluates contracts and ranking quality; it is not a production ingestion runtime.
 
@@ -52,7 +53,9 @@ The optional Instabox worker is a metadata-only ingestion lane for explicitly co
 
 Prove duplicate-safe discovery; Main-side ownership and visibility enforcement; durable feed availability while InstaBox is stopped; stable pagination; transient-fetch recovery; cleanup after success and crash; resource-limit enforcement; Blogger-native playback and HTTP range behavior; and no authentication regression. A green repository build alone is not system acceptance.
 
-**This repository owns:** reusable ActivityPub/WebFinger protocol types, parsing, validation and serialization. Main owns Testagram actors, identity mapping, persistence, moderation, inbox/outbox execution and authorization.
+**This repository owns:** reusable ActivityPub/WebFinger protocol types, parsing, validation, serialization and portable protocol conformance. `federated-content` supplies a separate Go reference implementation and signed-ingress/inbox/outbox conformance; Main owns production actors, identity mapping, persistence, moderation, execution and authorization.
+
+`Testagram-data-centre-` is auxiliary read-only conformance support outside the authoritative ten. It is not a platform organ or mesh receiver.
 
 **Video integration:** represent eligible public Blogger video references as attributed federated activity. Do not copy media bytes, replace Blogger playback URLs, expose private attachments or let remote activity bypass Main's ownership and visibility checks. Federation is not part of the InstaBox ingestion control path.
 
