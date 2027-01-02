@@ -13,14 +13,15 @@ The production runtime is exclusively `Trendyzima/blogger-and-GitHub-`. Federati
 | Moderation, blocks, reports and deletion | `blogger-and-GitHub-` |
 | Local account/profile/post state, member consent, moderation and Blogger ownership | `blogger-and-GitHub-` |
 | Current D1-backed federation routes and queue | Main Worker (transitional implementation only) |
-| Remote ActivityPub inbox/outbox, remote activity lifecycle and delivery | Provider-neutral federation core (target; not yet independently deployed) |
+| Reference signed inbox/outbox processing and delivery-state conformance | `federated-content` (Go reference implementation; not production runtime) |
+| Production ActivityPub inbox/outbox execution, durable state and delivery | `blogger-and-GitHub-` Main Worker (sole production authority) |
 | Feed ranking and member personalization | `blogger-and-GitHub-` |
 | Portable ActivityPub/WebFinger protocol core, parsing, validation and conformance | `federation` (independent runtime not yet deployed) |
 | Scheduled repository checks and organic editorial orchestration | `actions-rank` |
 
 ## Ten-repository integration boundary
 
-The canonical Blueski/Testagram platform comprises exactly these ten integrated repositories:
+The canonical Blueski/Testagram platform comprises exactly these ten authoritative integrated repositories:
 
 | Repository | Responsibility | Runtime authority |
 |---|---|---|
@@ -33,13 +34,13 @@ The canonical Blueski/Testagram platform comprises exactly these ten integrated 
 | `Trendyzima/the-algorithm` | Ranking research and deterministic offline components | Research/evaluation only |
 | `Trendyzima/communitynotes` | Community Notes research, scoring and offline evaluation | Research/evaluation only; Main owns product records |
 | `Trendyzima/Testagram-backend-` | Bounded temporary video-feed ingestion/injection/staging worker | Restricted staging role only; never a competing general backend |
-| `Trendyzima/Testagram-data-centre-` | Cross-organ conformance, data-lifecycle, retention, recovery and privacy-boundary checks | Supporting conformance organ; no product runtime, identity authority or media origin |
+| `Trendyzima/federated-content` | Go reference implementation for signed inbox/outbox processing, remote activity lifecycle and delivery-state conformance | Reference/conformance only; no independent production runtime or local identity authority |
 
-The product webapp and public domains are owned by Main: `https://blueski.top`, `https://www.blueski.top`, and `https://api.blueski.top`. Each member publishes through their own connected Blogger blog; no central Blogger publishing account may replace per-member ownership. **Cloudflare is supporting infrastructure, not the federation core or its durable authority.** The current Main Worker/D1 deployment still hosts federation routes and a D1-backed outbox; this is transitional and must not be described as the target. The target is a provider-neutral federation core and independently durable remote-activity store that continue operating if Cloudflare Workers, Queues or D1 are unavailable. Cloudflare may provide edge routing, rate limiting, safe metadata caching and optional payload-free wake signals. This independent runtime/storage cutover has not yet been deployed or verified.
+The product webapp and public domains are owned by Main: `https://blueski.top`, `https://www.blueski.top`, and `https://api.blueski.top`. Each member publishes through their own connected Blogger blog; no central Blogger publishing account may replace per-member ownership. **Main's Cloudflare Worker and D1 are the production execution and primary durable-state layer.** Main owns federation routes, actor identity, consent, visibility, remote-object metadata, the durable outbox and delivery state. The `federation` package supplies portable protocol primitives; `federated-content` supplies reference processing/conformance only. No independent federation runtime, second database or storage cutover is required or approved. Optional Queue wake-up hints may accelerate the Main-owned D1 dispatcher but do not carry payloads or become state authority.
 
 The VPS worker is restricted to the explicitly bounded temporary video-feed staging role. It is not the permanent media origin, identity authority, database owner, public API, general-purpose backend, or CI runner. Temporary staging data must expire and be reclaimed within the approved short retention window; Main remains authoritative and must continue operating when the worker is unavailable. Blogger remains the durable binary host for member-owned media.
 
-`federated-content` is not part of the ten-repository architecture. The Data Centre repository participates as the tenth integrated organ for conformance and lifecycle checks only; it must not become a competing production runtime, identity authority, database owner or media origin.
+`Trendyzima/Testagram-data-centre-` is auxiliary read-only lifecycle/recovery conformance support outside the ten. It is not a platform organ or mesh receiver. `federation` owns portable protocol primitives; `federated-content` owns the Go reference processing and conformance surface; Main owns production execution, authorization and durable state.
  
 ## GitHub + Cloudflare hybrid delivery boundary
 
